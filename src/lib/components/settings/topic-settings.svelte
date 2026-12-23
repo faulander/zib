@@ -160,7 +160,7 @@
               ? status.eligible
               : status.pending
           ).toLocaleString()} headlines and short RSS excerpts to OpenAI, then checks new arrivals. API
-          charges apply.
+          charges apply. Proposed matches get a second paid check before hiding.
           {#if archive}Changing topics or model rechecks the full library.{:else}Changing topics or
             model rechecks unread articles and the past 24 hours.{/if}
         </p>

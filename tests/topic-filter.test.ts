@@ -31,6 +31,10 @@ test('opt-in GPT filters are reversible, cached and independent of grouping and 
   insert.run('NFL championship', '3', now, 0);
   insert.run('Old archive', '4', '2020-01-01', 1);
   db.run("INSERT INTO article_events(model,article_id,event_id) VALUES('group',1,1),('group',2,1)");
+  const hockey = 'Graz99ers verlieren 3. ICE-Final-Neuauflage dieser Saison';
+  db.prepare(
+    "INSERT INTO articles(feed_id,title,guid,published_at,rss_content,is_read) VALUES(1,?,'hockey',?,'Eishockeymeister Graz99ers unterliegt Pustertal',1)"
+  ).run(hockey, now);
   let calls = 0;
   let fail = false;
   const gate = Promise.withResolvers<void>();
@@ -50,7 +54,9 @@ test('opt-in GPT filters are reversible, cached and independent of grouping and 
       const decisions = Object.fromEntries(
         Object.entries(input).map(([k, [title]]) => [
           k,
-          body.instructions.includes('soccer') && title.startsWith('Rapid')
+          body.instructions.includes('soccer') &&
+            (title.startsWith('Rapid') ||
+              (title === hockey && !body.instructions.startsWith('Review')))
         ])
       );
       return Response.json({
@@ -70,14 +76,14 @@ test('opt-in GPT filters are reversible, cached and independent of grouping and 
   }
   await processTopics();
   assert.equal(calls, 0);
-  assert.equal(topicStatus().eligible, 3);
+  assert.equal(topicStatus().eligible, 4);
   saveTopics(settings, 'private-key');
   await idle();
   assert.equal(topicStatus().error, '');
   assert.equal(topicStatus().hidden, 1);
-  assert.equal(topicStatus().checked, 3);
+  assert.equal(topicStatus().checked, 4);
   assert.equal(topicStatus().recent[0].id, 1);
-  assert.equal(topicStatus().usage.total.requests, 1);
+  assert.equal(topicStatus().usage.total.requests, 2);
   assert.equal(usageSummary().total.requests, 0);
   assert.equal(getArticles({ search: 'Rapid' }).length, 0);
   assert.equal(getEventPage({}, 'group').find((a) => a.id === 2)?.similar_ids, undefined);
@@ -92,7 +98,8 @@ test('opt-in GPT filters are reversible, cached and independent of grouping and 
   assert.equal(getUnreadCounts().total, 2);
   saveTopics(settings);
   await idle();
-  assert.equal(calls, 1);
+  assert.equal(calls, 2);
+  assert.equal(getArticles({ search: 'Graz99ers' })[0]?.title, hockey);
   insert.run('Rapid signs player', '5', now, 0);
   fail = true;
   await processTopics();
@@ -117,6 +124,6 @@ test('opt-in GPT filters are reversible, cached and independent of grouping and 
   const before = calls;
   saveTopics({ ...settings, topics: 'music', archive: true });
   await idle();
-  assert.equal(topicStatus().checked, 70);
+  assert.equal(topicStatus().checked, 71);
   assert.equal(calls - before, 3);
 });

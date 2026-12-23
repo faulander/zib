@@ -82,6 +82,8 @@ Choose a model, review the number of articles and save. This feature is off by d
 
 - The first pass checks unread articles and articles published in the last 24 hours. **Include older read articles** expands the scan to the entire library and can incur substantial API charges.
 - ZiB sends the topic description, headlines and up to 240 characters of RSS text per article to OpenAI. Feed refreshes check new arrivals. Changing the description or model clears previous decisions and rechecks the selected scope.
+- For new decisions, GPT reviews proposed matches in a second paid request with up to five articles. Only articles that pass both checks are hidden. Uncertain matches stay visible. A failed review leaves the affected articles visible for retry on the next refresh.
+- Both passes count toward estimated filtering costs. Upgrading preserves cached decisions and does not trigger a full rescan.
 - Recent matches and estimated costs appear under Filters. Articles remain visible until a classification succeeds. GPT can miss stories or hide unrelated articles, especially with ambiguous headlines.
 - Disabling and saving restores articles hidden by GPT without changing their read or saved status. Keyword rules remain active. Re-enabling the same configuration reuses cached decisions.
 

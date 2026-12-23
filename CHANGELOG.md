@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## [0.20.1] - 2026-12-23
+
+### Fixed
+
+- GPT topic filtering now checks proposed matches a second time before hiding them. The review distinguishes similar subjects, such as ice hockey and soccer, and keeps uncertain articles visible.
+- The filter settings explain the extra API requests. Both passes count toward the estimated filtering cost.
+
 ## [0.20.0] - 2026-12-23
 
 ### Added
