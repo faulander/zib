@@ -1,7 +1,8 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { importOPML, maxBytes, OpmlError } from '$lib/server/opml';
-import { previewReplacement, replaceOPML, StalePreview } from '$lib/server/opml-replace';
+import { importStatus, replacementRunning, startReplacement } from '$lib/server/opml-job';
+import { previewReplacement, StalePreview } from '$lib/server/opml-replace';
 import { refreshAllFeeds } from '$lib/server/feed-fetcher';
 import { processGrouping } from '$lib/server/event-job';
 import { EVENTS, serverEvents } from '$lib/server/events';
@@ -12,7 +13,10 @@ async function refreshImported(ids: number[]) {
   await processGrouping();
 }
 
-export const POST: RequestHandler = async ({ request, url, platform }) => {
+export const GET: RequestHandler = () =>
+  json(importStatus(), { headers: { 'Cache-Control': 'no-store' } });
+
+export const POST: RequestHandler = async ({ request, url }) => {
   const replacing = url.searchParams.get('mode') === 'replace';
   let form: FormData | undefined;
   const preview = url.searchParams.get('preview') === 'true';
@@ -45,19 +49,13 @@ export const POST: RequestHandler = async ({ request, url, platform }) => {
       } catch {
         throw new OpmlError('Invalid feed matches.');
       }
-      // A full SQLite snapshot can take longer than Bun's idle connection timeout.
-      (
-        platform as
-          { server?: { timeout?: (request: Request, seconds: number) => void } } | undefined
-      )?.server?.timeout?.(request, 0);
-      const { refreshIds, ...result } = replaceOPML(xml, String(form.get('revision')), choices);
-      serverEvents.emit(EVENTS.FEEDS_REFRESHED, { added: 0 });
-      if (refresh && refreshIds.length)
-        void refreshImported(refreshIds).catch(() =>
-          console.error('Could not refresh replaced feeds')
-        );
-      return json(result, { headers });
+      return json(startReplacement(xml, String(form.get('revision')), choices, refresh), {
+        status: 202,
+        headers
+      });
     }
+    if (!preview && replacementRunning())
+      return json({ error: 'A subscription replacement is running.' }, { status: 409 });
     const { newIds, ...result } = importOPML(xml, preview);
     if (newIds.length && refresh)
       void refreshImported(newIds).catch(() => console.error('Could not refresh imported feeds'));

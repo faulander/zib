@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## [0.23.2] - 2026-12-23
+
+### Changed
+
+- SQLite backups run in a separate process so ZiB remains responsive while backing up. OPML replacement continues when you leave the settings page.
+- Import / Export shows elapsed time, bytes written, estimated backup size and progress refreshing new or changed feeds.
+- Before applying the replacement, ZiB rechecks the subscription list and pending deletions. Reading retained feeds during the backup no longer invalidates the replacement.
+
 ## [0.23.1] - 2026-12-23
 
 ### Added

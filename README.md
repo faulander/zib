@@ -87,7 +87,12 @@ Choose **Replace** and select an OPML file. ZiB previews the resulting folder st
 
 1. Review the URL matches. ZiB keeps exact URL matches and suggests replacements using similar names. Check each suggestion, especially when a publisher has changed domains. Select an existing feed to keep its ID, article history, read marks, saved articles and GPT results. **New feed** creates a fresh subscription.
 2. Check the deletion list. Any unmatched feed and all its articles, including saved and starred items, will be deleted. Changing a match updates the counts. You can also choose whether to refresh new and changed URLs immediately.
-3. Confirm the preview and select **Back up and replace**. ZiB creates a full SQLite backup in the database’s `backups` directory and applies the changes in one transaction. Allow enough disk space for the snapshot. Its filename appears on completion. If a backup or database write fails, the subscription changes are discarded. Preview again if the list or affected article counts have changed.
+3. Confirm the preview and select **Back up and replace**. ZiB creates a full SQLite backup in the database’s `backups` directory, then applies the changes in one transaction. Allow enough disk space for the snapshot. If the backup or a database write fails, ZiB leaves subscriptions unchanged. Changes to the subscription list or article counts on feeds marked for removal require a fresh preview.
+4. You can continue reading or close the tab. Return to **Settings → Import / Export** to see elapsed time, bytes written and an estimated backup size. The progress bar is approximate because SQLite compacts the database. After replacement, ZiB shows the backup filename, feeds checked and any refresh failures.
+
+ZiB runs one backup at a time in a separate process, including manual backups and downloads. Only finished backups appear in the backup list. Replacement status is kept in server memory. If the server restarts, check your subscriptions before submitting again.
+
+For API clients, confirmed replacement returns HTTP 202. Poll `GET /api/import/opml` for the latest job and backup progress. A completed replacement can still have feed refresh failures.
 
 ## Previously read stories
 

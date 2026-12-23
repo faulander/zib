@@ -322,7 +322,7 @@ export async function refreshFeed(
   return { added, skipped, errors };
 }
 
-export async function refreshAllFeeds(feedIds?: number[]): Promise<{
+export async function refreshAllFeeds(feedIds?: number[], onFetched?: (failed: boolean) => void): Promise<{
   total_added: number;
   total_skipped: number;
   feed_results: Record<number, { added: number; skipped: number; errors: string[] }>;
@@ -344,6 +344,8 @@ export async function refreshAllFeeds(feedIds?: number[]): Promise<{
     feedResults[feed.id] = result;
     totalAdded += result.added;
     totalSkipped += result.skipped;
+
+    onFetched?.(result.errors.length > 0);
 
     // Small delay between feeds to be polite
     await new Promise((resolve) => setTimeout(resolve, 200));

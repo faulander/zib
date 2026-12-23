@@ -75,7 +75,7 @@ function normalize(title: string) {
   return title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 }
 
-function plan(target: ReturnType<typeof readTarget>) {
+function plan(target: ReturnType<typeof readTarget>, deleting?: Set<number>) {
   const db = getDb();
   const folders = db.prepare('SELECT id,name,position FROM folders ORDER BY id').all() as Folder[];
   const current = db
@@ -93,9 +93,11 @@ function plan(target: ReturnType<typeof readTarget>) {
     if (old) available.delete(old.id);
     return old?.id ?? null;
   });
-  const counts = db.prepare(`SELECT count(*) articles,coalesce(sum(is_saved),0) saved,
+  const counts =
+    db.prepare(`SELECT count(*) articles, max(id) newest,coalesce(sum(is_saved),0) saved,
     coalesce(sum(is_starred),0) starred,coalesce(sum(is_read=0),0) unread FROM articles WHERE feed_id=?`);
-  for (const old of available.values()) Object.assign(old, counts.get(old.id));
+  for (const old of available.values())
+    if (!deleting || deleting.has(old.id)) Object.assign(old, counts.get(old.id));
   const options = [...available.values()];
   const suggestions = target.feeds.map((f, i) => {
     if (exact[i]) return null;
@@ -112,10 +114,16 @@ function plan(target: ReturnType<typeof readTarget>) {
         });
     return candidates.length === 1 ? candidates[0].id : null;
   });
-  const revision = createHash('sha256')
-    .update(JSON.stringify({ target, folders, current }))
-    .digest('hex');
-  return { target, folders, current, exact, suggestions, revision };
+  function fingerprint(removing?: Set<number>) {
+    const feeds = current.map((f) =>
+      removing && !removing.has(f.id)
+        ? { id: f.id, title: f.title, url: f.url, folder: f.folder, position: f.position }
+        : f
+    );
+    return createHash('sha256').update(JSON.stringify({ target, folders, feeds })).digest('hex');
+  }
+  const revision = fingerprint(deleting);
+  return { target, folders, current, exact, suggestions, revision, fingerprint };
 }
 
 function displayUrl(value: string) {
@@ -148,12 +156,12 @@ export function previewReplacement(xml: string) {
 export type ReplacementPreview = ReturnType<typeof previewReplacement>;
 export class StalePreview extends OpmlError {}
 
-export function replaceOPML(xml: string, revision: string, choices: unknown) {
+export function prepareReplacement(xml: string, revision: string, choices: unknown) {
   const db = getDb();
   const target = readTarget(xml);
   const original = plan(target);
-  const check = (version: string) => {
-    if (!revision || revision !== version)
+  const check = (version: string, expected = revision) => {
+    if (!expected || expected !== version)
       throw new StalePreview('The file or library changed. Preview the replacement again.');
   };
   check(original.revision);
@@ -171,66 +179,70 @@ export function replaceOPML(xml: string, revision: string, choices: unknown) {
       );
     return id as number | null;
   });
-  // VACUUM INTO needs to run outside a transaction. No async gaps before the write lock.
-  let backup: string;
-  try {
-    backup = basename(createBackup());
-  } catch {
-    throw new OpmlError(
-      'ZiB could not create the backup. No subscriptions were changed. Check available disk space.'
-    );
-  }
-  return db
-    .transaction(() => {
-      check(plan(target).revision);
-      const folderIds = new Map<string, number>();
-      const keep = new Set<number>();
-      for (const [position, name] of target.folders.entries()) {
-        const found = original.folders.find((f) => f.name === name);
-        const id =
-          found?.id ??
-          Number(
-            db.prepare('INSERT INTO folders(name,position) VALUES(?,?)').run(name, position)
-              .lastInsertRowid
-          );
-        if (found) db.prepare('UPDATE folders SET position=? WHERE id=?').run(position, id);
-        folderIds.set(name, id);
-        keep.add(id);
-      }
-      const add = db.prepare(
-        'INSERT INTO feeds(title,feed_url,site_url,description,folder_id,position) VALUES(?,?,?,?,?,?)'
+  // Check the preview again under the write lock after the asynchronous snapshot.
+  return async (onApply?: () => void) => {
+    let backup: string;
+    try {
+      backup = basename(await createBackup());
+    } catch {
+      throw new OpmlError(
+        'ZiB could not create the backup. No subscriptions were changed. Check available disk space.'
       );
-      const update = db.prepare(
-        `UPDATE feeds SET title=?,feed_url=?,site_url=?,description=coalesce(?,description),folder_id=?,position=? WHERE id=?`
-      );
-      const changed = db.prepare(
-        `UPDATE feeds SET last_fetched_at=NULL,last_error=NULL,error_count=0,favicon_url=NULL WHERE id=?`
-      );
-      const refreshIds: number[] = [];
-      for (const [i, f] of target.feeds.entries()) {
-        const id = ids[i];
-        const folder = f.folder === null ? null : folderIds.get(f.folder)!;
-        const values = [f.title, f.url, f.site, f.description, folder, f.position] as const;
-        if (id === null) refreshIds.push(Number(add.run(...values).lastInsertRowid));
-        else {
-          update.run(...values, id);
-          if (original.current.find((o) => o.id === id)!.url !== f.url) {
-            changed.run(id);
-            refreshIds.push(id);
+    }
+    onApply?.();
+    return db
+      .transaction(() => {
+        // Reading a retained feed during backup is safe. Changes to pending deletions need fresh approval.
+        check(plan(target, available).revision, original.fingerprint(available));
+        const folderIds = new Map<string, number>();
+        const keep = new Set<number>();
+        for (const [position, name] of target.folders.entries()) {
+          const found = original.folders.find((f) => f.name === name);
+          const id =
+            found?.id ??
+            Number(
+              db.prepare('INSERT INTO folders(name,position) VALUES(?,?)').run(name, position)
+                .lastInsertRowid
+            );
+          if (found) db.prepare('UPDATE folders SET position=? WHERE id=?').run(position, id);
+          folderIds.set(name, id);
+          keep.add(id);
+        }
+        const add = db.prepare(
+          'INSERT INTO feeds(title,feed_url,site_url,description,folder_id,position) VALUES(?,?,?,?,?,?)'
+        );
+        const update = db.prepare(
+          `UPDATE feeds SET title=?,feed_url=?,site_url=?,description=coalesce(?,description),folder_id=?,position=? WHERE id=?`
+        );
+        const changed = db.prepare(
+          `UPDATE feeds SET last_fetched_at=NULL,last_error=NULL,error_count=0,favicon_url=NULL WHERE id=?`
+        );
+        const refreshIds: number[] = [];
+        for (const [i, f] of target.feeds.entries()) {
+          const id = ids[i];
+          const folder = f.folder === null ? null : folderIds.get(f.folder)!;
+          const values = [f.title, f.url, f.site, f.description, folder, f.position] as const;
+          if (id === null) refreshIds.push(Number(add.run(...values).lastInsertRowid));
+          else {
+            update.run(...values, id);
+            if (original.current.find((o) => o.id === id)!.url !== f.url) {
+              changed.run(id);
+              refreshIds.push(id);
+            }
           }
         }
-      }
-      const remove = db.prepare('DELETE FROM feeds WHERE id=?');
-      for (const id of available) remove.run(id);
-      for (const folder of original.folders)
-        if (!keep.has(folder.id)) db.prepare('DELETE FROM folders WHERE id=?').run(folder.id);
-      return {
-        backup,
-        refreshIds,
-        feeds: target.feeds.length,
-        folders: target.folders.length,
-        removed: available.size
-      };
-    })
-    .immediate();
+        const remove = db.prepare('DELETE FROM feeds WHERE id=?');
+        for (const id of available) remove.run(id);
+        for (const folder of original.folders)
+          if (!keep.has(folder.id)) db.prepare('DELETE FROM folders WHERE id=?').run(folder.id);
+        return {
+          backup,
+          refreshIds,
+          feeds: target.feeds.length,
+          folders: target.folders.length,
+          removed: available.size
+        };
+      })
+      .immediate();
+  };
 }

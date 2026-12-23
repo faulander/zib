@@ -1,10 +1,12 @@
 <script lang="ts">
   import { Button } from '$lib/components/ui/button';
   import { SvelteSet } from 'svelte/reactivity';
-  import { invalidateAll } from '$app/navigation';
+  import type { ImportStatus } from '$lib/server/opml-job';
   import type { ReplacementPreview } from '$lib/server/opml-replace';
-  let { busy = $bindable(), onComplete }: { busy: boolean; onComplete: () => Promise<void> } =
-    $props();
+  let {
+    busy = $bindable(),
+    onStarted
+  }: { busy: boolean; onStarted: (status: ImportStatus) => void } = $props();
   let picker: HTMLInputElement;
   let file = $state<File>();
   let plan = $state<ReplacementPreview>();
@@ -12,7 +14,7 @@
   let agreed = $state(false);
   let refresh = $state(true);
   let error = $state('');
-  let complete = $state('');
+
   const current = $derived(new Map(plan?.current.map((f) => [f.id, f])));
   const fixed = $derived(new Set(plan?.incoming.map((f) => f.exact)));
   const options = $derived(plan?.current.filter((f) => !fixed.has(f.id)) ?? []);
@@ -42,7 +44,6 @@
     choices = [];
     agreed = false;
     error = '';
-    complete = '';
   }
   async function submit(preview: boolean) {
     if (!file || (!preview && (!agreed || !plan))) return;
@@ -80,19 +81,7 @@
         });
       } else {
         reset();
-        complete =
-          'Replaced subscriptions with ' +
-          result.feeds +
-          ' feeds in ' +
-          result.folders +
-          ' folders. Backup saved as ' +
-          result.backup +
-          '.';
-        void onComplete();
-        window.dispatchEvent(new CustomEvent('reload-data'));
-        void invalidateAll().catch(
-          () => (error = 'Replacement complete. Reload Settings to see the new list.')
-        );
+        onStarted(result);
       }
     } catch (e) {
       error = e instanceof Error ? e.message : 'Could not read the server response.';
@@ -134,7 +123,7 @@
     {#if file}<span class="break-all">{file.name}</span>{/if}
     {#if file && !plan && !busy}<Button onclick={() => submit(true)}>Preview again</Button>{/if}
   </div>
-  {#if complete}<p class="break-words" role="status">{complete}</p>{/if}
+
   {#if busy && !plan}<p role="status">Reading file…</p>{/if}
   {#if plan}
     <div class="rounded-md bg-muted/50 p-3 space-y-1" role="status">
@@ -228,7 +217,7 @@
     >
     <div class="flex flex-wrap gap-2">
       <Button variant="destructive" disabled={!agreed || busy} onclick={() => submit(false)}
-        >{busy ? 'Backing up and replacing…' : 'Back up and replace'}</Button
+        >{busy ? 'Starting replacement…' : 'Back up and replace'}</Button
       >
       <Button variant="outline" onclick={reset}>Cancel</Button>
     </div>
