@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## [0.23.1] - 2026-12-23
+
+### Added
+
+- OPML Replace mode previews URL changes, additions, moves, renames and deletions. Review suggested matches to preserve article history for feeds that changed addresses.
+- Replacement shows affected article counts, creates a full database backup and applies the confirmed list in one transaction. Merge remains the default.
+
 ## [0.23.0] - 2026-12-23
 
 ### Added

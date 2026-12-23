@@ -57,7 +57,7 @@ export function parseOPML(xml: string): OPMLOutline[] {
   }
 }
 
-function urlKey(url: string) {
+export function urlKey(url: string) {
   try {
     const parsed = new URL(url);
     if (!['http:', 'https:'].includes(parsed.protocol)) return null;

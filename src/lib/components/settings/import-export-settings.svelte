@@ -6,11 +6,13 @@
   import { invalidateAll } from '$app/navigation';
   import type { ImportResult } from '$lib/server/opml';
 
+  import ReplaceOpml from './replace-opml.svelte';
+  let mode = $state('merge');
   let file = $state<File>();
   let result = $state<ImportResult>();
   let refresh = $state(true);
   let error = $state('');
-  let picker: HTMLInputElement;
+  let picker = $state<HTMLInputElement>();
 
   let isImporting = $state(false);
   let isBackingUp = $state(false);
@@ -96,117 +98,134 @@
       Move subscriptions between ZiB and other feed readers.
     </p>
   </div>
-  <div class="space-y-4 rounded-lg border p-4">
-    <div class="flex flex-wrap items-center gap-3">
-      <div class="min-w-40 flex-1">
-        <h3 class="font-medium">Import OPML</h3>
-        <p class="text-sm text-muted-foreground">
-          Preview a .opml or .xml file up to 5 MB before adding feeds.
-        </p>
-      </div>
-      <input
-        type="file"
-        class="hidden"
-        bind:this={picker}
-        accept=".opml,.xml"
-        onchange={() => {
-          const selected = picker.files?.[0];
-          picker.value = '';
-          if (selected) {
-            reset();
-            void submit(selected, true);
-          }
-        }}
-      />
+  <div class="flex flex-wrap gap-2" role="group" aria-label="OPML import mode">
+    {#each ['merge', 'replace'] as choice (choice)}
       <Button
-        variant={file ? 'outline' : 'default'}
+        variant={mode === choice ? 'default' : 'outline'}
+        aria-pressed={mode === choice}
         disabled={isImporting}
-        onclick={() => picker.click()}
+        onclick={() => {
+          reset();
+          mode = choice;
+        }}>{choice === 'merge' ? 'Merge' : 'Replace'}</Button
       >
-        <Upload class="mr-2 size-4" />{isImporting && !file
-          ? 'Reading…'
-          : file
-            ? 'Change file'
-            : 'Choose file'}
-      </Button>
-    </div>
-    {#if error}<p role="alert" class="text-sm text-destructive">{error}</p>{/if}
-    {#if result}
-      <div role="status" class="space-y-2 rounded-md bg-muted/50 p-3 text-sm">
-        <p class="font-medium break-all">{file ? file.name : 'Import complete'}</p>
-        <p>
-          {result.feeds_created} new feeds · {result.folders_created} new folders · {result.feeds_skipped}
-          duplicates · {result.errors.length} invalid
-        </p>
-        {#if file}
-          <p class="text-muted-foreground">
-            Existing subscriptions stay in place. Nested folders use names like News / Europe.
-          </p>
-        {:else if refresh && result.feeds_created}
-          <p class="text-muted-foreground">New feeds are refreshing in the background.</p>
-        {/if}
-      </div>
-      {#if result.errors.length}
-        <details class="text-sm">
-          <summary class="cursor-pointer">Skipped entries ({result.errors.length})</summary>
-          <ul class="mt-2 max-h-40 overflow-auto text-muted-foreground">
-            {#each result.errors as issue, i (i)}<li class="break-words">{issue}</li>{/each}
-          </ul>
-        </details>
-      {/if}
-      {#if result.folders.length}
-        <details class="text-sm">
-          <summary class="cursor-pointer">New folders ({result.folders.length})</summary>
-          <ul class="mt-2 max-h-40 overflow-auto">
-            {#each result.folders as folder (folder)}<li class="break-words">{folder}</li>{/each}
-          </ul>
-        </details>
-      {/if}
-      {#if result.feeds.length}
-        <details open={!!file} class="text-sm">
-          <summary class="cursor-pointer">Subscriptions ({result.feeds.length})</summary>
-          <ul class="mt-2 max-h-56 divide-y overflow-auto">
-            {#each result.feeds as feed, i (i)}
-              <li class="flex items-center justify-between gap-2 py-2 pr-2">
-                <div class="min-w-0 break-words">
-                  {feed.title}
-                  <p class="text-xs text-muted-foreground">
-                    {feed.host} · {feed.folder ?? 'Unfiled'}
-                  </p>
-                </div>
-                <span class="text-xs text-muted-foreground"
-                  >{feed.duplicate ? 'Duplicate' : file ? 'New' : 'Added'}</span
-                >
-              </li>
-            {/each}
-          </ul>
-        </details>
-      {/if}
-      {#if file && result.feeds_created}
-        <label class="flex items-start gap-2 text-sm"
-          ><input type="checkbox" class="mt-1" disabled={isImporting} bind:checked={refresh} />
-          <span
-            >Fetch new feeds immediately<span class="block text-xs text-muted-foreground"
-              >Otherwise ZiB waits for scheduled refresh. Enabled GPT features may incur charges
-              when articles arrive.</span
-            ></span
-          >
-        </label>
-      {/if}
-      <div class="flex gap-2">
-        {#if file && (result.feeds_created || result.folders_created)}
-          <Button disabled={isImporting} onclick={() => file && submit(file, false)}
-            >{isImporting ? 'Importing…' : 'Confirm import'}</Button
-          >
-        {:else if file}<p class="self-center text-sm text-muted-foreground">
-            Nothing new to import.
-          </p>{/if}
-        <Button variant="outline" onclick={reset} disabled={isImporting}
-          >{file ? 'Cancel' : 'Done'}</Button
-        >
-      </div>
-    {/if}
+    {/each}
   </div>
+  {#if mode === 'replace'}
+    <ReplaceOpml bind:busy={isImporting} onComplete={loadBackups} />
+  {:else}
+    <div class="space-y-4 rounded-lg border p-4">
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="min-w-40 flex-1">
+          <h3 class="font-medium">Import OPML</h3>
+          <p class="text-sm text-muted-foreground">
+            Preview a .opml or .xml file up to 5 MB before adding feeds.
+          </p>
+        </div>
+        <input
+          type="file"
+          class="hidden"
+          bind:this={picker}
+          accept=".opml,.xml"
+          onchange={() => {
+            const selected = picker?.files?.[0];
+            if (picker) picker.value = '';
+            if (selected) {
+              reset();
+              void submit(selected, true);
+            }
+          }}
+        />
+        <Button
+          variant={file ? 'outline' : 'default'}
+          disabled={isImporting}
+          onclick={() => picker?.click()}
+        >
+          <Upload class="mr-2 size-4" />{isImporting && !file
+            ? 'Reading…'
+            : file
+              ? 'Change file'
+              : 'Choose file'}
+        </Button>
+      </div>
+      {#if error}<p role="alert" class="text-sm text-destructive">{error}</p>{/if}
+      {#if result}
+        <div role="status" class="space-y-2 rounded-md bg-muted/50 p-3 text-sm">
+          <p class="font-medium break-all">{file ? file.name : 'Import complete'}</p>
+          <p>
+            {result.feeds_created} new feeds · {result.folders_created} new folders · {result.feeds_skipped}
+            duplicates · {result.errors.length} invalid
+          </p>
+          {#if file}
+            <p class="text-muted-foreground">
+              Existing subscriptions stay in place. Nested folders use names like News / Europe.
+            </p>
+          {:else if refresh && result.feeds_created}
+            <p class="text-muted-foreground">New feeds are refreshing in the background.</p>
+          {/if}
+        </div>
+        {#if result.errors.length}
+          <details class="text-sm">
+            <summary class="cursor-pointer">Skipped entries ({result.errors.length})</summary>
+            <ul class="mt-2 max-h-40 overflow-auto text-muted-foreground">
+              {#each result.errors as issue, i (i)}<li class="break-words">{issue}</li>{/each}
+            </ul>
+          </details>
+        {/if}
+        {#if result.folders.length}
+          <details class="text-sm">
+            <summary class="cursor-pointer">New folders ({result.folders.length})</summary>
+            <ul class="mt-2 max-h-40 overflow-auto">
+              {#each result.folders as folder (folder)}<li class="break-words">{folder}</li>{/each}
+            </ul>
+          </details>
+        {/if}
+        {#if result.feeds.length}
+          <details open={!!file} class="text-sm">
+            <summary class="cursor-pointer">Subscriptions ({result.feeds.length})</summary>
+            <ul class="mt-2 max-h-56 divide-y overflow-auto">
+              {#each result.feeds as feed, i (i)}
+                <li class="flex items-center justify-between gap-2 py-2 pr-2">
+                  <div class="min-w-0 break-words">
+                    {feed.title}
+                    <p class="text-xs text-muted-foreground">
+                      {feed.host} · {feed.folder ?? 'Unfiled'}
+                    </p>
+                  </div>
+                  <span class="text-xs text-muted-foreground"
+                    >{feed.duplicate ? 'Duplicate' : file ? 'New' : 'Added'}</span
+                  >
+                </li>
+              {/each}
+            </ul>
+          </details>
+        {/if}
+        {#if file && result.feeds_created}
+          <label class="flex items-start gap-2 text-sm"
+            ><input type="checkbox" class="mt-1" disabled={isImporting} bind:checked={refresh} />
+            <span
+              >Fetch new feeds immediately<span class="block text-xs text-muted-foreground"
+                >Otherwise ZiB waits for scheduled refresh. Enabled GPT features may incur charges
+                when articles arrive.</span
+              ></span
+            >
+          </label>
+        {/if}
+        <div class="flex gap-2">
+          {#if file && (result.feeds_created || result.folders_created)}
+            <Button disabled={isImporting} onclick={() => file && submit(file, false)}
+              >{isImporting ? 'Importing…' : 'Confirm import'}</Button
+            >
+          {:else if file}<p class="self-center text-sm text-muted-foreground">
+              Nothing new to import.
+            </p>{/if}
+          <Button variant="outline" onclick={reset} disabled={isImporting}
+            >{file ? 'Cancel' : 'Done'}</Button
+          >
+        </div>
+      {/if}
+    </div>
+  {/if}
   <div class="flex flex-wrap items-center gap-3 rounded-lg border p-4">
     <div class="min-w-40 flex-1">
       <h3 class="font-medium">Export OPML</h3>

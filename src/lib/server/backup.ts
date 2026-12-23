@@ -8,7 +8,7 @@ const BACKUP_DIR = join(dirname(DB_PATH), 'backups');
 export function createBackup(): string {
 	mkdirSync(BACKUP_DIR, { recursive: true });
 
-	const timestamp = new Date().toISOString().replace(/[:.]/g, '-').replace('T', '_').slice(0, 19);
+	const timestamp = new Date().toISOString().replace(/[:.]/g, '-').replace('T', '_').slice(0, 23);
 	const backupPath = join(BACKUP_DIR, `rss_backup_${timestamp}.db`);
 
 	const db = getDb();

@@ -74,12 +74,20 @@ DATABASE_PATH=/path/to/your/rss.db
 
 ## OPML import and export
 
-Go to **Settings → Import / Export**. Choose a UTF-8 `.opml` or `.xml` file up to 5 MB. Review the new feeds, folders, duplicates and invalid entries before selecting **Confirm import**. Previewing a file leaves your library unchanged.
+Go to **Settings → Import / Export**. **Merge** is the default and only adds subscriptions. Choose a UTF-8 `.opml` or `.xml` file up to 5 MB. Review the new feeds, folders, duplicates and invalid entries before selecting **Confirm import**. Previewing a file leaves your library unchanged.
 
 - ZiB accepts RSS and Atom subscriptions with HTTP or HTTPS feed URLs. It skips duplicate URLs, keeps existing subscriptions in their current folders and reuses matching folder names. Nested folders become names such as `News / Europe`.
 - **Fetch new feeds immediately** starts a background refresh after confirmation. Clear it to wait for the next scheduled refresh. Enabled GPT features may incur charges when articles arrive.
 - **Export OPML** downloads `feeds.opml` in OPML 2.0 format with titles, feed URLs, website URLs, descriptions and folders, including empty folders. Keep the file private if it contains subscription tokens.
 - For articles, read status, filters and settings, use **Database Backup** on the same screen.
+
+### Replace the subscription list
+
+Choose **Replace** and select an OPML file. ZiB previews the resulting folder structure, new subscriptions, title changes, moves and removals. Empty subscription lists, invalid URLs, duplicate URLs and duplicate folder paths block replacement.
+
+1. Review the URL matches. ZiB keeps exact URL matches and suggests replacements using similar names. Check each suggestion, especially when a publisher has changed domains. Select an existing feed to keep its ID, article history, read marks, saved articles and GPT results. **New feed** creates a fresh subscription.
+2. Check the deletion list. Any unmatched feed and all its articles, including saved and starred items, will be deleted. Changing a match updates the counts. You can also choose whether to refresh new and changed URLs immediately.
+3. Confirm the preview and select **Back up and replace**. ZiB creates a full SQLite backup in the database’s `backups` directory and applies the changes in one transaction. Allow enough disk space for the snapshot. Its filename appears on completion. If a backup or database write fails, the subscription changes are discarded. Preview again if the list or affected article counts have changed.
 
 ## Previously read stories
 
@@ -159,6 +167,7 @@ bun test tests/topic-filter.test.ts
 bun test tests/excerpts.test.ts
 bun test tests/repeats.test.ts
 bun test tests/opml.test.ts
+bun test tests/opml-replace.test.ts
 ```
 
 ## License

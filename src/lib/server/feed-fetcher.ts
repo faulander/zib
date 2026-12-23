@@ -248,6 +248,8 @@ export async function refreshFeed(
 
   try {
     const fetchedFeed = await fetchFeed(feed.feed_url);
+    // An OPML replacement may have removed or redirected this subscription during fetch.
+    if (getFeedById(feedId)?.feed_url !== feed.feed_url) return { added, skipped, errors };
 
     // Limit to latest 50 items per feed to avoid processing too many
     const items = fetchedFeed.items.slice(0, 50);
@@ -304,6 +306,7 @@ export async function refreshFeed(
       logger.info('feed', `Refreshed "${feed.title}"`, { added, skipped });
     }
   } catch (err) {
+    if (getFeedById(feedId)?.feed_url !== feed.feed_url) return { added, skipped, errors };
     const errorMessage = err instanceof Error ? err.message : 'Unknown error';
     errors.push(errorMessage);
 
