@@ -78,6 +78,14 @@ export function payload(pairs: Pair[], rows: Story[], model: string, outputLimit
       [a, b].map((n) => [rows[n].title, rows[n].excerpt?.slice(0, 140)])
     ])
   );
+  return classificationPayload(input, model, instructions, outputLimit);
+}
+export function classificationPayload(
+  input: Record<string, unknown>,
+  model: string,
+  instructions: string,
+  outputLimit?: number
+) {
   const properties = Object.fromEntries(
     Object.keys(input).map((key) => [key, { type: 'boolean' }])
   );

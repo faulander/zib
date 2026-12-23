@@ -7,7 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## [0.20.0] - 2026-12-23
+
 ### Added
+
+- Optional GPT topic filter in Settings → Filters. Describe unwanted coverage in plain language, review recent matches and track filtering costs separately.
 
 - Optional GPT event grouping in Settings → AI / Grouping. Choose a suggested model or enter a compatible model ID. Existing Ollama and title similarity settings remain available.
 - Saved event groups across reader pages, with membership scoped to the current filters.

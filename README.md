@@ -72,6 +72,19 @@ ZIB stores all data in a SQLite database. By default, this is located at `data/r
 DATABASE_PATH=/path/to/your/rss.db
 ```
 
+## GPT topic filter
+
+Open **Settings → Filters** and switch on **GPT topic filter**. Describe the coverage you want to hide in your own words. For example, select **Use soccer example** or enter the following.
+
+> Hide association football in any language, including match reports, transfers, players and club news. Keep American football and other sports.
+
+Choose a model, review the number of articles and save. This feature is off by default. It shares the OpenAI key and model rates with event grouping, but uses its own model selection, switch and usage totals. It also works with Ollama grouping or title matching.
+
+- The first pass checks unread articles and articles published in the last 24 hours. **Include older read articles** expands the scan to the entire library and can incur substantial API charges.
+- ZiB sends the topic description, headlines and up to 240 characters of RSS text per article to OpenAI. Feed refreshes check new arrivals. Changing the description or model clears previous decisions and rechecks the selected scope.
+- Recent matches and estimated costs appear under Filters. Articles remain visible until a classification succeeds. GPT can miss stories or hide unrelated articles, especially with ambiguous headlines.
+- Disabling and saving restores articles hidden by GPT without changing their read or saved status. Keyword rules remain active. Re-enabling the same configuration reuses cached decisions.
+
 ## GPT event grouping
 
 Existing installations keep their similarity settings, including Ollama. GPT is opt-in.
@@ -109,6 +122,7 @@ Run the offline checks without an API key.
 ```sh
 node --test tests/event-test.mjs
 bun test tests/event-grouping.test.js
+bun test tests/topic-filter.test.ts
 ```
 
 ## License

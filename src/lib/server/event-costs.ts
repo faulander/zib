@@ -34,17 +34,20 @@ export function recordUsage(
     .prepare('INSERT INTO event_usage(run,model,input,cached,output,usd) VALUES(?,?,?,?,?,?)')
     .run(run, model, input, cached, output, usd);
 }
-export function usageSummary() {
+export function usageSummary(kind: 'grouping' | 'topics' = 'grouping') {
+  const scope = kind === 'topics' ? "run LIKE 'topics:%'" : "run NOT LIKE 'topics:%'";
   const db = getDb();
   const summarize = (where: string) =>
     db
       .prepare(
-        `SELECT count(*) requests,coalesce(sum(input),0) input,coalesce(sum(cached),0) cached,coalesce(sum(output),0) output,coalesce(sum(usd),0) usd,count(*)-count(usd) unpriced FROM event_usage ${where}`
+        `SELECT count(*) requests,coalesce(sum(input),0) input,coalesce(sum(cached),0) cached,coalesce(sum(output),0) output,coalesce(sum(usd),0) usd,count(*)-count(usd) unpriced FROM event_usage WHERE ${scope} ${where}`
       )
       .get() as Usage;
   return {
-    last: summarize('WHERE run=(SELECT run FROM event_usage ORDER BY rowid DESC LIMIT 1)'),
-    month: summarize("WHERE created_at>=datetime('now','start of month')"),
+    last: summarize(
+      `AND run=(SELECT run FROM event_usage WHERE ${scope} ORDER BY rowid DESC LIMIT 1)`
+    ),
+    month: summarize("AND created_at>=datetime('now','start of month')"),
     total: summarize('')
   };
 }

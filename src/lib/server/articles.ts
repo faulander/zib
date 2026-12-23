@@ -44,7 +44,7 @@ function sanitizeSearchQuery(input: string): string {
 export function getArticles(filters: ArticleFilters = {}, ids?: number[]): Article[] {
   const db = getDb();
 
-  const conditions: string[] = [];
+  const conditions: string[] = ['a.id NOT IN topic_hidden'];
   const values: (number | string)[] = [];
   const isSearch = !!filters.search?.trim();
 
@@ -231,7 +231,7 @@ export function markArticleIdsRead(ids: number[]): number {
 export function markArticlesRead(filters: MarkReadFilters): number {
   const db = getDb();
 
-  const conditions: string[] = ['a.is_read = 0'];
+  const conditions: string[] = ['a.is_read = 0', 'a.id NOT IN topic_hidden'];
   const values: (number | string)[] = [];
 
   if (filters.feed_id !== undefined) {
@@ -338,13 +338,13 @@ export function getUnreadCounts(): {
   const db = getDb();
   const enabledFilters = getEnabledFilters();
 
-  const savedTotal = db.prepare('SELECT COUNT(*) as count FROM articles WHERE is_saved = 1').get() as {
+  const savedTotal = db.prepare('SELECT COUNT(*) as count FROM articles WHERE is_saved = 1 AND id NOT IN topic_hidden').get() as {
     count: number;
   };
 
   // If no filters, use fast SQL-only counting
   if (enabledFilters.length === 0) {
-    const total = db.prepare('SELECT COUNT(*) as count FROM articles WHERE is_read = 0').get() as {
+    const total = db.prepare('SELECT COUNT(*) as count FROM articles WHERE is_read = 0 AND id NOT IN topic_hidden').get() as {
       count: number;
     };
 
@@ -354,7 +354,7 @@ export function getUnreadCounts(): {
       SELECT f.folder_id, COUNT(*) as count
       FROM articles a
       JOIN feeds f ON f.id = a.feed_id
-      WHERE a.is_read = 0 AND f.folder_id IS NOT NULL
+      WHERE a.is_read = 0 AND a.id NOT IN topic_hidden AND f.folder_id IS NOT NULL
       GROUP BY f.folder_id
     `
       )
@@ -365,7 +365,7 @@ export function getUnreadCounts(): {
         `
       SELECT feed_id, COUNT(*) as count
       FROM articles
-      WHERE is_read = 0
+      WHERE is_read = 0 AND id NOT IN topic_hidden
       GROUP BY feed_id
     `
       )
@@ -386,7 +386,7 @@ export function getUnreadCounts(): {
     SELECT a.id, a.title, a.rss_content, a.full_content, a.feed_id, f.folder_id
     FROM articles a
     JOIN feeds f ON f.id = a.feed_id
-    WHERE a.is_read = 0
+    WHERE a.is_read = 0 AND a.id NOT IN topic_hidden
   `
     )
     .all() as {

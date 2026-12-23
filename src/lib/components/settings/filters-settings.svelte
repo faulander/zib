@@ -109,7 +109,7 @@
 <section>
   <div class="flex items-center justify-between mb-4">
     <div>
-      <h2 class="text-lg font-semibold">Filters</h2>
+      <h2 class="text-lg font-semibold">Keyword filters</h2>
       <p class="text-sm text-muted-foreground">Hide articles matching these rules</p>
     </div>
     <Button onclick={addFilter}>
@@ -120,7 +120,7 @@
 
   {#if filters.length === 0}
     <div class="text-center py-8 text-muted-foreground border rounded-lg">
-      No filters defined yet. Create one to hide unwanted articles.
+      No keyword filters defined yet. Create one to hide unwanted articles.
     </div>
   {:else}
     <div class="space-y-2">

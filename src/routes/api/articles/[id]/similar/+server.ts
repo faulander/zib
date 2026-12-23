@@ -61,7 +61,7 @@ export const GET: RequestHandler = async ({ params, url }) => {
     SELECT a.*, f.title as feed_title, f.favicon_url as feed_favicon
     FROM articles a
     JOIN feeds f ON f.id = a.feed_id
-    WHERE a.id != ?
+    WHERE a.id != ? AND a.id NOT IN topic_hidden
       AND a.published_at >= ?
       AND a.published_at <= ?
     ORDER BY a.published_at DESC

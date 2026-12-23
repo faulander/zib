@@ -14,7 +14,7 @@ export function getAllFolders(): Folder[] {
     LEFT JOIN (
       SELECT feed_id, COUNT(*) as unread_count
       FROM articles INDEXED BY idx_articles_is_read
-      WHERE is_read = 0
+      WHERE is_read = 0 AND id NOT IN topic_hidden
       GROUP BY feed_id
     ) unread ON unread.feed_id = fe.id
     GROUP BY f.id
@@ -39,7 +39,7 @@ export function getFolderById(id: number): Folder | null {
     LEFT JOIN (
       SELECT feed_id, COUNT(*) as unread_count
       FROM articles INDEXED BY idx_articles_is_read
-      WHERE is_read = 0
+      WHERE is_read = 0 AND id NOT IN topic_hidden
       GROUP BY feed_id
     ) unread ON unread.feed_id = fe.id
     WHERE f.id = ?

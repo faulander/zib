@@ -23,6 +23,7 @@
   import ImportExportSettings from '$lib/components/settings/import-export-settings.svelte';
   import FoldersSettings from '$lib/components/settings/folders-settings.svelte';
   import FeedsSettings from '$lib/components/settings/feeds-settings.svelte';
+  import TopicSettings from '$lib/components/settings/topic-settings.svelte';
   import FiltersSettings from '$lib/components/settings/filters-settings.svelte';
   import LogsSettings from '$lib/components/settings/logs-settings.svelte';
   import GroupingSettings from '$lib/components/settings/grouping-settings.svelte';
@@ -219,6 +220,7 @@
       {:else if activeSection === 'feeds'}
         <FeedsSettings bind:allFeeds bind:errorFeeds />
       {:else if activeSection === 'filters'}
+        <TopicSettings bind:gptKeyConfigured />
         <FiltersSettings bind:filters />
       {:else if activeSection === 'logs'}
         <LogsSettings bind:logs bind:logCount />

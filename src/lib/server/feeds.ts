@@ -15,7 +15,7 @@ export function getAllFeeds(): Feed[] {
     LEFT JOIN (
       SELECT feed_id, COUNT(*) as unread_count
       FROM articles INDEXED BY idx_articles_is_read
-      WHERE is_read = 0
+      WHERE is_read = 0 AND id NOT IN topic_hidden
       GROUP BY feed_id
     ) unread ON unread.feed_id = f.id
     ORDER BY f.position, f.title
@@ -38,7 +38,7 @@ export function getFeedsByFolder(folderId: number | null): Feed[] {
       LEFT JOIN (
         SELECT feed_id, COUNT(*) as unread_count
         FROM articles INDEXED BY idx_articles_is_read
-        WHERE is_read = 0
+        WHERE is_read = 0 AND id NOT IN topic_hidden
         GROUP BY feed_id
       ) unread ON unread.feed_id = f.id
       WHERE f.folder_id IS NULL
@@ -51,7 +51,7 @@ export function getFeedsByFolder(folderId: number | null): Feed[] {
       LEFT JOIN (
         SELECT feed_id, COUNT(*) as unread_count
         FROM articles INDEXED BY idx_articles_is_read
-        WHERE is_read = 0
+        WHERE is_read = 0 AND id NOT IN topic_hidden
         GROUP BY feed_id
       ) unread ON unread.feed_id = f.id
       WHERE f.folder_id = ?
@@ -77,7 +77,7 @@ export function getFeedById(id: number): Feed | null {
     LEFT JOIN (
       SELECT feed_id, COUNT(*) as unread_count
       FROM articles INDEXED BY idx_articles_is_read
-      WHERE is_read = 0
+      WHERE is_read = 0 AND id NOT IN topic_hidden
       GROUP BY feed_id
     ) unread ON unread.feed_id = f.id
     WHERE f.id = ?

@@ -116,6 +116,23 @@ CREATE TABLE IF NOT EXISTS feed_statistics (
   created_at TEXT DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE IF NOT EXISTS topic_filter (
+  id INTEGER PRIMARY KEY CHECK(id=1),
+  enabled INTEGER NOT NULL,
+  topics TEXT NOT NULL,
+  model TEXT NOT NULL,
+  archive INTEGER NOT NULL DEFAULT 0,
+  start_id INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS topic_decisions (
+  article_id INTEGER PRIMARY KEY REFERENCES articles(id) ON DELETE CASCADE,
+  hidden INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_topic_hidden ON topic_decisions(article_id) WHERE hidden=1;
+CREATE VIEW IF NOT EXISTS topic_hidden AS
+  SELECT article_id FROM topic_decisions
+  WHERE hidden=1 AND (SELECT enabled FROM topic_filter WHERE id=1)=1;
+
 CREATE TABLE IF NOT EXISTS event_prices (
   model TEXT PRIMARY KEY, input REAL NOT NULL, cached REAL NOT NULL, output REAL NOT NULL
 );
