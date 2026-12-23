@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## [0.23.3] - 2026-12-23
+
+### Changed
+
+- Open tabs now offer **Reload now** or **Later** when ZiB detects an update. The notice waits until you close the article reader.
+- Service worker updates leave open tabs in place and bypass cached version metadata.
+
 ## [0.23.2] - 2026-12-23
 
 ### Changed

@@ -64,6 +64,10 @@ sends keepalives and reconnects automatically; on reconnection the reader reload
 recover any updates missed while disconnected. Manual Refresh still reloads the reader
 when the request finishes.
 
+### App updates
+
+ZiB checks for new deployments every minute. When an update is available, choose **Reload now** to load it or **Later** to dismiss the notice for the rest of the page session. You can refresh manually when ready. The notice stays hidden while an article is open.
+
 ## Configuration
 
 ZIB stores all data in a SQLite database. By default, this is located at `data/rss.db`. You can change this by setting the `DATABASE_PATH` environment variable.
@@ -167,6 +171,7 @@ Run the offline checks without an API key.
 
 ```sh
 node --test tests/event-test.mjs
+node --conditions=browser --test tests/update-notice.mjs
 bun test tests/event-grouping.test.js
 bun test tests/topic-filter.test.ts
 bun test tests/excerpts.test.ts

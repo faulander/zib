@@ -26,6 +26,7 @@
     if (appStore.articleModalOpen) return;
 
     const tag = document.activeElement?.tagName;
+    if (tag === 'BUTTON' && e.key === 'Enter') return;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 
     if (awaitingG) {
