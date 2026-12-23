@@ -22,6 +22,7 @@
     skipAgeFilter: boolean;
     highlightMode: 'sort-first' | 'typographic' | 'both';
     theme: ThemeId;
+    groupingMethod: string;
     embeddingProvider: string;
   }
 
@@ -38,6 +39,7 @@
     skipAgeFilter = $bindable(),
     highlightMode = $bindable(),
     theme = $bindable(),
+    groupingMethod,
     embeddingProvider = 'none'
   }: Props = $props();
 
@@ -347,11 +349,16 @@
     <div class="p-4 border rounded-lg space-y-4">
       <div>
         <div class="font-medium">Similar articles grouping</div>
+        {#if groupingMethod === 'gpt'}
+          <p class="text-sm text-muted-foreground">GPT groups reports by event. Change the model in AI / Grouping.</p>
+        {:else}
         <div class="text-sm text-muted-foreground">
           Group articles about the same topic together. Set to 0 to disable.
         </div>
+        {/if}
       </div>
 
+      {#if groupingMethod !== 'gpt'}
       {#if embeddingsActive}
         <div class="space-y-3">
           <div class="flex items-center justify-between">
@@ -401,6 +408,7 @@
           <span>Strict (90%+)</span>
         </div>
       </div>
+      {/if}
     </div>
 
     <div class="p-4 border rounded-lg space-y-4">

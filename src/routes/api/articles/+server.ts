@@ -1,3 +1,5 @@
+import { getEventPage } from '$lib/server/event-page';
+import { getSetting } from '$lib/server/settings';
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { getArticles, getUnreadCounts } from '$lib/server/articles';
@@ -44,7 +46,9 @@ export const GET: RequestHandler = async ({ url }) => {
     return json(counts);
   }
 
-  const articles = getArticles(filters);
+  const groupSimilar = url.searchParams.get('group_similar');
+  const useEvents = groupSimilar === 'true' && getSetting('groupingMethod') === 'gpt';
+  const articles = useEvents ? getEventPage(filters, getSetting('gptModel')) : getArticles(filters);
   const requestedLimit = filters.limit || 50;
   const hasMore = articles.length >= requestedLimit;
   // The cursor must refer to the last raw result, not the last displayed
@@ -59,9 +63,7 @@ export const GET: RequestHandler = async ({ url }) => {
     : null;
 
   // Group similar articles if requested
-  const groupSimilar = url.searchParams.get('group_similar');
-
-  if (groupSimilar === 'true') {
+  if (!useEvents && groupSimilar === 'true') {
     const groups = groupSimilarArticles(articles, 1);
     const flattenedArticles = flattenGroups(groups);
     return json({ articles: flattenedArticles, hasMore, nextCursor });

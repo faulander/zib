@@ -3,7 +3,7 @@ import { deleteOldArticles } from './articles';
 import { serverEvents, EVENTS } from './events';
 import { recalculateAllFeedTTLs } from './adaptive-ttl';
 import { logger, deleteOldLogs } from './logger';
-import { processNewEmbeddings } from './embedding-job';
+import { processGrouping } from './event-job';
 
 let refreshTimer: Timer | null = null;
 let cleanupTimer: Timer | null = null;
@@ -56,9 +56,9 @@ export function startScheduler() {
           feeds: Object.keys(result.feed_results).length
         });
 
-        // Process embeddings for new articles (fire-and-forget)
-        processNewEmbeddings().catch((err) => {
-          logger.error('scheduler', 'Embedding processing failed', {
+        // Process grouping for new articles (fire-and-forget)
+        processGrouping().catch((err) => {
+          logger.error('scheduler', 'Grouping failed', {
             error: err instanceof Error ? err.message : String(err)
           });
         });
@@ -159,9 +159,9 @@ export async function initialRefresh() {
     const result = await refreshScheduledFeedsAndNotify();
     logger.info('scheduler', `Initial refresh complete`, { added: result.total_added });
 
-    // Process embeddings for any articles missing them
-    processNewEmbeddings().catch((err) => {
-      logger.error('scheduler', 'Initial embedding processing failed', {
+    // Process grouping for any articles missing them
+    processGrouping().catch((err) => {
+      logger.error('scheduler', 'Initial grouping failed', {
         error: err instanceof Error ? err.message : String(err)
       });
     });

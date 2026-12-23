@@ -1,5 +1,6 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
+import { getEventMembers } from '$lib/server/event-page';
 import { getArticleById } from '$lib/server/articles';
 import { getDb } from '$lib/server/db';
 import { compareTwoStrings } from '$lib/utils/similarity';
@@ -31,6 +32,10 @@ export const GET: RequestHandler = async ({ params, url }) => {
 
   if (!article) {
     return json({ error: 'Article not found' }, { status: 404 });
+  }
+
+  if (getSetting('groupingMethod') === 'gpt') {
+    return json(getEventMembers([id], {}, getSetting('gptModel')).get(id)?.filter(a => a.id !== id) ?? []);
   }
 
   const provider = getSetting('embeddingProvider');

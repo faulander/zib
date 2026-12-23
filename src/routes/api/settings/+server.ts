@@ -1,12 +1,17 @@
+import { saveRates } from '$lib/server/event-costs';
+import type { Rates } from '$lib/event-prices';
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import {
   getAllSettings,
+  setGptKey,
+  getGptKey,
   setSetting,
   isInstapaperConfigured,
   isEmbeddingConfigured,
   type AppSettings
 } from '$lib/server/settings';
+import { processEvents } from '$lib/server/event-job';
 import { isThemeId } from '$lib/themes';
 
 export const GET: RequestHandler = async () => {
@@ -19,12 +24,56 @@ export const GET: RequestHandler = async () => {
 };
 
 export const PATCH: RequestHandler = async ({ request }) => {
-  const updates = (await request.json()) as Partial<AppSettings>;
+  const updates = (await request.json()) as Partial<AppSettings> & {
+    gptApiKey?: string;
+    gptRates?: Rates;
+  };
+  if (
+    updates.groupingMethod !== undefined &&
+    !['similarity', 'gpt'].includes(updates.groupingMethod)
+  ) {
+    return json({ error: 'Invalid grouping method' }, { status: 400 });
+  }
+  if (
+    updates.gptModel !== undefined &&
+    (typeof updates.gptModel !== 'string' || !updates.gptModel.trim())
+  ) {
+    return json({ error: 'Enter an OpenAI model ID' }, { status: 400 });
+  }
+  if (updates.gptApiKey !== undefined && typeof updates.gptApiKey !== 'string') {
+    return json({ error: 'Invalid API key' }, { status: 400 });
+  }
+  if (
+    updates.gptRates !== undefined &&
+    (!updates.gptModel ||
+      !updates.gptRates ||
+      ![updates.gptRates.input, updates.gptRates.cached, updates.gptRates.output].every(
+        (n) => Number.isFinite(n) && n >= 0
+      ))
+  ) {
+    return json({ error: 'Enter three non-negative rates' }, { status: 400 });
+  }
+  const key =
+    updates.gptApiKey === undefined
+      ? getGptKey()
+      : updates.gptApiKey.trim() || process.env.OPENAI_API_KEY?.trim();
+  if (updates.groupingMethod === 'gpt' && !key) {
+    return json(
+      { error: 'Enter an OpenAI API key or set OPENAI_API_KEY on the server' },
+      { status: 400 }
+    );
+  }
 
   // Validate before writing anything so a bad theme doesn't leave a partial update
   if (updates.theme !== undefined && !isThemeId(updates.theme)) {
     return json({ error: 'Unknown theme' }, { status: 400 });
   }
+
+  if (updates.gptRates && updates.gptModel) saveRates(updates.gptModel.trim(), updates.gptRates);
+  if (updates.gptApiKey !== undefined) setGptKey(updates.gptApiKey.trim());
+  if (updates.gptModel !== undefined) setSetting('gptModel', updates.gptModel.trim());
+  if (updates.groupingMethod !== undefined) setSetting('groupingMethod', updates.groupingMethod);
+  if (updates.groupingMethod === 'gpt') void processEvents();
 
   if (updates.hideReadArticles !== undefined) {
     setSetting('hideReadArticles', updates.hideReadArticles);

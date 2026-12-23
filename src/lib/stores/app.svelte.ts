@@ -239,6 +239,7 @@ function initSettings(settings: {
   highlightColorLight: string;
   highlightColorDark: string;
   instapaperEnabled?: boolean;
+  groupingMethod?: string;
   similarityThreshold?: number;
   similarityThresholdEmbedding?: number;
   embeddingProvider?: string;
@@ -255,7 +256,7 @@ function initSettings(settings: {
   // When embeddings are active, use the embedding threshold for the
   // client-side grouping toggle (> 0 enables, 0 disables)
   const embeddingsActive = settings.embeddingProvider && settings.embeddingProvider !== 'none';
-  similarityThreshold = embeddingsActive
+  similarityThreshold = settings.groupingMethod === 'gpt' ? 1 : embeddingsActive
     ? (settings.similarityThresholdEmbedding ?? 0.92)
     : (settings.similarityThreshold ?? 0.65);
   fontSizeOffset = settings.fontSizeOffset ?? 0;

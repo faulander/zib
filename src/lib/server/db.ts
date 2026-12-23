@@ -116,6 +116,25 @@ CREATE TABLE IF NOT EXISTS feed_statistics (
   created_at TEXT DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE IF NOT EXISTS event_prices (
+  model TEXT PRIMARY KEY, input REAL NOT NULL, cached REAL NOT NULL, output REAL NOT NULL
+);
+CREATE TABLE IF NOT EXISTS event_usage (
+  run TEXT NOT NULL, model TEXT NOT NULL, input INTEGER NOT NULL, cached INTEGER NOT NULL,
+  output INTEGER NOT NULL, usd REAL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_event_usage_run ON event_usage(run);
+
+-- A singleton is also a completed decision. Event IDs survive deletion of the first article.
+CREATE TABLE IF NOT EXISTS article_events (
+  model TEXT NOT NULL,
+  article_id INTEGER NOT NULL REFERENCES articles(id) ON DELETE CASCADE,
+  event_id INTEGER NOT NULL,
+  PRIMARY KEY(model, article_id)
+);
+CREATE INDEX IF NOT EXISTS idx_event_members ON article_events(model,event_id);
+CREATE INDEX IF NOT EXISTS idx_event_article ON article_events(article_id);
+
 -- Article embeddings for semantic similarity
 CREATE TABLE IF NOT EXISTS article_embeddings (
   article_id INTEGER PRIMARY KEY REFERENCES articles(id) ON DELETE CASCADE,

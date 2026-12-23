@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+### Added
+
+- Optional GPT event grouping in Settings → AI / Grouping. Choose a suggested model or enter a compatible model ID. Existing Ollama and title similarity settings remain available.
+- Saved event groups across reader pages, with membership scoped to the current filters.
+- Estimated GPT costs for the latest API run, current UTC month and all time, including cached input and editable model rates.
+- A separate 24-hour evaluation tool that generates a searchable HTML report without changing reader data.
+
 ### Fixed
 
 - Short or grouped pages continue loading through the end of the list without skipping articles at page boundaries.

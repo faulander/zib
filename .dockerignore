@@ -33,3 +33,6 @@ docker-compose*.yml
 # Docs
 README.md
 CLAUDE.md
+
+# Runtime database, backups and private evaluation reports
+data/

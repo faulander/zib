@@ -12,6 +12,7 @@ A modern, self-hosted RSS reader built with SvelteKit and Bun. Clean interface, 
 - **Adjustable Font Size** - Customize article list text size with +/- offset
 - **Highlighted Feeds** - Mark important feeds to sort their articles first or emphasize them visually (or both)
 - **Similar Articles Grouping** - Automatically groups articles about the same topic together
+  - **GPT event grouping** - Combine independent reports and translations of the same event, with model selection and cost estimates
   - **Semantic Embeddings** - Optional AI-powered grouping via Ollama (local), OpenAI, or any OpenAI-compatible API
   - **Title Matching** - Built-in Dice coefficient fallback for title-based similarity
   - Separate configurable thresholds for each method
@@ -48,7 +49,7 @@ bun run dev
 
 ```bash
 # Using Docker Compose (recommended)
-docker-compose up -d
+docker compose up -d --build
 
 # Or build and run manually
 docker build -t zib .
@@ -69,6 +70,45 @@ ZIB stores all data in a SQLite database. By default, this is located at `data/r
 
 ```bash
 DATABASE_PATH=/path/to/your/rss.db
+```
+
+## GPT event grouping
+
+Existing installations keep their similarity settings, including Ollama. GPT is opt-in.
+
+1. Open **Settings → AI / Grouping** and choose **Same news event · OpenAI GPT**.
+2. Select a suggestion or enter a model ID. The model must support strict JSON schema output in the Responses API.
+3. Enter an OpenAI API key or set `OPENAI_API_KEY` in the server environment. Docker Compose reads the optional `.env` beside the Compose file. Recreate the container after changing it.
+4. Review the rates and select **Save and group articles**. Check progress and estimated costs in the same section.
+
+A key saved in the UI takes precedence and is stored in SQLite. Protect database backups accordingly. To pause paid grouping, switch back to similarity and save. This resumes automatic embedding jobs on subsequent refreshes and lets you remove the saved GPT key.
+
+Saving GPT starts a background pass over articles published in the past 24 hours. Future refreshes compare new articles with recent reports. The server sends candidate headlines and short RSS excerpts to OpenAI. Paid requests have no application spending cap. Switching models starts a separate decision history. Switching back reuses saved decisions.
+
+Estimated USD costs cover only GPT grouping requests with reported usage in this installation. The UI shows the latest API run, current UTC month and all-time totals. Standard rates are bundled for suggested models. Custom rates fill in previously unpriced requests for that model and apply going forward. Past priced requests retain their original estimates.
+
+A group appears once across reader pages. Feed, folder, search and unread filters determine which reports appear in that view. If a request fails, unprocessed articles stay visible and the next refresh retries them.
+
+## Event grouping test
+
+Run this isolated experiment separately from the reader with Python 3 and Node.js 24 or later. The sampler opens SQLite read-only and selects the 24 hours before the current time. To replay a specific window, append an ISO timestamp with a timezone to the Python command.
+
+```sh
+umask 077
+mkdir -p data/event-test
+python3 scripts/event-sample.py data/rss.db > data/event-test/day.json
+node scripts/event-test.mjs
+```
+
+The default command estimates cost locally. With `OPENAI_API_KEY` in the environment, run `node scripts/event-test.mjs --run` to send candidate headline pairs and up to 140 characters of RSS text per article to OpenAI. Feed names stay in the local report. Treat the sample and report as private, especially for subscription feeds.
+
+The test accepts up to 1,000 articles. It uses GPT-5.4 mini in batches of 30 pairs. Each headline can be compared with up to three earlier headlines sharing distinctive words, so cross-language matches without shared words can be missed. Exact headline copies are grouped automatically. The runner saves each completed batch beside the sample and prints the searchable HTML report path. Running again with the same sample reuses completed results. The $0.24 estimate limit applies per sample and configuration, including a reserve for interrupted requests. Check current API rates before large experiments.
+
+Run the offline checks without an API key.
+
+```sh
+node --test tests/event-test.mjs
+bun test tests/event-grouping.test.js
 ```
 
 ## License

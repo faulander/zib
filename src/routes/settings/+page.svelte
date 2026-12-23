@@ -25,6 +25,7 @@
   import FeedsSettings from '$lib/components/settings/feeds-settings.svelte';
   import FiltersSettings from '$lib/components/settings/filters-settings.svelte';
   import LogsSettings from '$lib/components/settings/logs-settings.svelte';
+  import GroupingSettings from '$lib/components/settings/grouping-settings.svelte';
   import AiSettings from '$lib/components/settings/ai-settings.svelte';
 
   type SettingsSection =
@@ -42,7 +43,7 @@
   const sections = [
     { id: 'general' as const, label: 'General', icon: Settings },
     { id: 'sharing' as const, label: 'Sharing', icon: Share2 },
-    { id: 'ai' as const, label: 'AI / Embeddings', icon: Brain },
+    { id: 'ai' as const, label: 'AI / Grouping', icon: Brain },
     { id: 'import-export' as const, label: 'Import / Export', icon: FolderInput },
     { id: 'folders' as const, label: 'Folders', icon: FolderIcon },
     { id: 'feeds' as const, label: 'Feeds', icon: Rss },
@@ -95,6 +96,9 @@
   let theme = $state<ThemeId>('default');
   let instapaperUsername = $state('');
   let instapaperPassword = $state('');
+  let groupingMethod = $state<'similarity' | 'gpt'>('similarity');
+  let gptModel = $state('');
+  let gptKeyConfigured = $state(false);
   let embeddingProvider = $state<'none' | 'ollama' | 'openai' | 'openai-compatible'>('none');
   let embeddingModel = $state('');
   let embeddingApiUrl = $state('');
@@ -123,6 +127,9 @@
     theme = data.settings.theme;
     instapaperUsername = data.settings.instapaperUsername;
     instapaperPassword = data.settings.instapaperPassword;
+    groupingMethod = data.settings.groupingMethod;
+    gptModel = data.settings.gptModel;
+    gptKeyConfigured = data.settings.gptKeyConfigured;
     embeddingProvider = data.settings.embeddingProvider;
     embeddingModel = data.settings.embeddingModel;
     embeddingApiUrl = data.settings.embeddingApiUrl;
@@ -189,18 +196,22 @@
           bind:skipAgeFilter
           bind:highlightMode
           bind:theme
+          {groupingMethod}
           {embeddingProvider}
         />
       {:else if activeSection === 'sharing'}
         <SharingSettings bind:instapaperUsername bind:instapaperPassword />
       {:else if activeSection === 'ai'}
-        <AiSettings
-          bind:embeddingProvider
-          bind:embeddingModel
-          bind:embeddingApiUrl
-          bind:embeddingApiKey
-          bind:embeddingRateLimit
-        />
+        <GroupingSettings bind:groupingMethod bind:gptModel bind:gptKeyConfigured />
+        {#if groupingMethod === 'similarity'}
+          <AiSettings
+            bind:embeddingProvider
+            bind:embeddingModel
+            bind:embeddingApiUrl
+            bind:embeddingApiKey
+            bind:embeddingRateLimit
+          />
+        {/if}
       {:else if activeSection === 'import-export'}
         <ImportExportSettings />
       {:else if activeSection === 'folders'}

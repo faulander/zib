@@ -10,6 +10,8 @@ export interface AppSettings {
   // Instapaper integration
   instapaperUsername: string;
   instapaperPassword: string;
+  groupingMethod: 'similarity' | 'gpt';
+  gptModel: string;
   // Similar articles grouping
   similarityThreshold: number;
   similarityThresholdEmbedding: number;
@@ -39,6 +41,8 @@ const DEFAULTS: AppSettings = {
   highlightColorDark: '#422006', // amber-950
   instapaperUsername: '',
   instapaperPassword: '',
+  groupingMethod: 'similarity',
+  gptModel: 'gpt-5.4-mini',
   similarityThreshold: 0.65,
   similarityThresholdEmbedding: 0.92,
   fontSizeOffset: 0,
@@ -56,8 +60,7 @@ const DEFAULTS: AppSettings = {
 export function getSetting<K extends keyof AppSettings>(key: K): AppSettings[K] {
   const db = getDb();
   const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(key) as
-    | { value: string }
-    | undefined;
+    { value: string } | undefined;
 
   if (!row) {
     return DEFAULTS[key];
@@ -82,7 +85,19 @@ export function setSetting<K extends keyof AppSettings>(key: K, value: AppSettin
   ).run(key, String(value));
 }
 
-export function getAllSettings(): AppSettings {
+// The GPT credential is write-only in the UI and never part of serialized settings.
+export function getGptKey(): string {
+  const row = getDb().prepare("SELECT value FROM settings WHERE key='gptApiKey'").get() as {
+    value: string;
+  } | null;
+  return row?.value || process.env.OPENAI_API_KEY?.trim() || '';
+}
+
+export function setGptKey(value: string) {
+  getDb().prepare("INSERT OR REPLACE INTO settings (key,value) VALUES ('gptApiKey',?)").run(value);
+}
+
+export function getAllSettings(): AppSettings & { gptKeyConfigured: boolean } {
   return {
     hideReadArticles: getSetting('hideReadArticles'),
     compactListView: getSetting('compactListView'),
@@ -91,6 +106,9 @@ export function getAllSettings(): AppSettings {
     highlightColorDark: getSetting('highlightColorDark'),
     instapaperUsername: getSetting('instapaperUsername'),
     instapaperPassword: getSetting('instapaperPassword'),
+    groupingMethod: getSetting('groupingMethod'),
+    gptModel: getSetting('gptModel'),
+    gptKeyConfigured: Boolean(getGptKey()),
     similarityThreshold: getSetting('similarityThreshold'),
     similarityThresholdEmbedding: getSetting('similarityThresholdEmbedding'),
     fontSizeOffset: getSetting('fontSizeOffset'),

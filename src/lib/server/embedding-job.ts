@@ -45,7 +45,7 @@ export async function processNewEmbeddings(): Promise<{ processed: number; faile
     return { processed: 0, failed: 0 };
   }
 
-  if (!isEmbeddingConfigured()) {
+  if (getSetting('groupingMethod') === 'gpt' || !isEmbeddingConfigured()) {
     return { processed: 0, failed: 0 };
   }
 
@@ -110,6 +110,7 @@ export async function processNewEmbeddings(): Promise<{ processed: number; faile
 
           for (const article of candidates) {
             if (embeddedIds.has(article.id)) continue;
+            if (getSetting('groupingMethod') === 'gpt') return { processed, failed };
             try {
               const result = await generateEmbedding(article.title);
               if (!result) {

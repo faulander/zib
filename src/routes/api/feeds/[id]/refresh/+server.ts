@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { refreshFeed } from '$lib/server/feed-fetcher';
-import { processNewEmbeddings } from '$lib/server/embedding-job';
+import { processGrouping } from '$lib/server/event-job';
 
 export const POST: RequestHandler = async ({ params }) => {
   const id = parseInt(params.id);
@@ -13,7 +13,7 @@ export const POST: RequestHandler = async ({ params }) => {
   const result = await refreshFeed(id);
 
   // Embed new articles in the background
-  processNewEmbeddings().catch(() => {});
+  processGrouping().catch(() => {});
 
   // Return error in body but 200 status so frontend can handle it
   if (result.errors.length > 0) {

@@ -41,12 +41,17 @@ function sanitizeSearchQuery(input: string): string {
   return words.map(w => '"' + w.replace(/"/g, '') + '"').join(' ');
 }
 
-export function getArticles(filters: ArticleFilters = {}): Article[] {
+export function getArticles(filters: ArticleFilters = {}, ids?: number[]): Article[] {
   const db = getDb();
 
   const conditions: string[] = [];
   const values: (number | string)[] = [];
   const isSearch = !!filters.search?.trim();
+
+  if (ids) {
+    conditions.push('a.id IN (SELECT value FROM json_each(?))');
+    values.push(JSON.stringify(ids));
+  }
 
   // FTS5 search join
   let ftsJoin = '';

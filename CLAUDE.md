@@ -35,7 +35,9 @@ A single-user RSS reader web application with the following features:
 - `feeds` - RSS feed subscriptions
 - `articles` - Fetched articles with content
 - `filters` - Hide rules for unwanted content
-- `settings` - App configuration (key/value)
+- `settings` - App configuration (key/value). Keep the GPT key out of serialized settings.
+- `article_events` - Model-specific event membership, including completed singletons
+- `event_usage` and `event_prices` - Per-request token counts, USD estimates and custom rates
 
 ### Key Server Files
 - `src/lib/server/db.ts` - SQLite connection (WAL mode), auto-creates data directory
@@ -43,6 +45,10 @@ A single-user RSS reader web application with the following features:
 - `src/lib/server/articles.ts` - Article CRUD with filter application
 - `src/lib/server/folders.ts` - Folder CRUD
 - `src/lib/server/filters.ts` - Filter CRUD and rule matching
+- `src/lib/server/event-job.ts` - Routes refreshes to embeddings or GPT and saves completed decisions
+- `src/lib/server/event-matching.ts` - Candidate selection and structured comparisons shared with the evaluation script
+- `src/lib/server/event-page.ts` - Filtered event membership across cursor pages
+- `src/lib/server/event-costs.ts` - Usage accounting with standard rates from `src/lib/event-prices.ts`
 - `src/lib/server/settings.ts` - App settings (hideReadArticles, compactListView)
 - `src/lib/server/feed-fetcher.ts` - RSS parsing + content extraction
 - `src/lib/server/scheduler.ts` - setInterval-based scheduled tasks for auto-refresh
@@ -69,7 +75,8 @@ A single-user RSS reader web application with the following features:
 - `/api/articles/[id]/instapaper` - Send to Instapaper
 - `/api/filters` - Filter CRUD
 - `/api/filters/test` - Test filter rule
-- `/api/settings` - App settings GET/PATCH
+- `/api/settings` - App settings GET/PATCH. Saving GPT grouping starts paid processing when eligible articles exist.
+- `/api/grouping` - Read-only GPT job status, custom rates and usage totals
 - `/api/mark-read` - Bulk mark read
 - `/api/import/opml` - OPML import
 - `/api/export/opml` - OPML export (download)
