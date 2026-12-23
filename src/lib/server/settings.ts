@@ -12,6 +12,8 @@ export interface AppSettings {
   instapaperPassword: string;
   groupingMethod: 'similarity' | 'gpt';
   gptModel: string;
+  excerptMode: 'off' | 'clickbait' | 'all';
+  excerptModel: string;
   // Similar articles grouping
   similarityThreshold: number;
   similarityThresholdEmbedding: number;
@@ -43,6 +45,8 @@ const DEFAULTS: AppSettings = {
   instapaperPassword: '',
   groupingMethod: 'similarity',
   gptModel: 'gpt-5.4-mini',
+  excerptMode: 'off',
+  excerptModel: 'gpt-5.4-mini',
   similarityThreshold: 0.65,
   similarityThresholdEmbedding: 0.92,
   fontSizeOffset: 0,
@@ -108,6 +112,8 @@ export function getAllSettings(): AppSettings & { gptKeyConfigured: boolean } {
     instapaperPassword: getSetting('instapaperPassword'),
     groupingMethod: getSetting('groupingMethod'),
     gptModel: getSetting('gptModel'),
+    excerptMode: getSetting('excerptMode'),
+    excerptModel: getSetting('excerptModel'),
     gptKeyConfigured: Boolean(getGptKey()),
     similarityThreshold: getSetting('similarityThreshold'),
     similarityThresholdEmbedding: getSetting('similarityThresholdEmbedding'),

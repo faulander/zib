@@ -144,8 +144,15 @@ export function resolveGroups(
   }
   return { anchors };
 }
-export async function request(
-  body: ReturnType<typeof payload>,
+export async function structuredResponse(
+  body: {
+    model: string;
+    input: string;
+    instructions: string;
+    store: boolean;
+    text: unknown;
+    max_output_tokens?: number;
+  },
   key: string,
   onUsage?: (input: number, cached: number, output: number) => void
 ) {
@@ -171,12 +178,24 @@ export async function request(
     .find((item: { type: string }) => item.type === 'message')
     ?.content.find((part: { type: string }) => part.type === 'output_text');
   if (!output) throw Error('Missing structured output');
-  const decisions: Decisions = JSON.parse(output.text);
+  return {
+    text: output.text as string,
+    input: result.usage.input_tokens,
+    output: result.usage.output_tokens
+  };
+}
+export async function request(
+  body: ReturnType<typeof payload>,
+  key: string,
+  onUsage?: (input: number, cached: number, output: number) => void
+) {
+  const result = await structuredResponse(body, key, onUsage);
+  const decisions: Decisions = JSON.parse(result.text);
   if (body.text.format.schema.required.some((k) => typeof decisions?.[k] !== 'boolean'))
     throw Error('Invalid event decisions');
   return {
     groups: decisions,
-    input: result.usage.input_tokens,
-    output: result.usage.output_tokens
+    input: result.input,
+    output: result.output
   };
 }

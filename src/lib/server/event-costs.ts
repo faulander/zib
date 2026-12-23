@@ -34,8 +34,12 @@ export function recordUsage(
     .prepare('INSERT INTO event_usage(run,model,input,cached,output,usd) VALUES(?,?,?,?,?,?)')
     .run(run, model, input, cached, output, usd);
 }
-export function usageSummary(kind: 'grouping' | 'topics' = 'grouping') {
-  const scope = kind === 'topics' ? "run LIKE 'topics:%'" : "run NOT LIKE 'topics:%'";
+export function usageSummary(kind: 'grouping' | 'topics' | 'excerpts' = 'grouping') {
+  const scope = {
+    grouping: "run NOT LIKE 'topics:%' AND run NOT LIKE 'excerpts:%'",
+    topics: "run LIKE 'topics:%'",
+    excerpts: "run LIKE 'excerpts:%'"
+  }[kind];
   const db = getDb();
   const summarize = (where: string) =>
     db

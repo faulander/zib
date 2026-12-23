@@ -116,6 +116,14 @@ CREATE TABLE IF NOT EXISTS feed_statistics (
   created_at TEXT DEFAULT CURRENT_TIMESTAMP
 );
 
+-- A null answer records a completed check with no supported excerpt.
+CREATE TABLE IF NOT EXISTS article_excerpts (
+  article_id INTEGER NOT NULL REFERENCES articles(id) ON DELETE CASCADE,
+  model TEXT NOT NULL,
+  answer TEXT,
+  PRIMARY KEY(article_id,model)
+);
+
 CREATE TABLE IF NOT EXISTS topic_filter (
   id INTEGER PRIMARY KEY CHECK(id=1),
   enabled INTEGER NOT NULL,

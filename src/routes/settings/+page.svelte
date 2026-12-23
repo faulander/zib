@@ -12,6 +12,7 @@
     Filter as FilterIcon,
     FileText,
     Folder as FolderIcon,
+    TextSearch,
     Brain
   } from '@lucide/svelte';
   import { goto } from '$app/navigation';
@@ -23,6 +24,7 @@
   import ImportExportSettings from '$lib/components/settings/import-export-settings.svelte';
   import FoldersSettings from '$lib/components/settings/folders-settings.svelte';
   import FeedsSettings from '$lib/components/settings/feeds-settings.svelte';
+  import ExcerptSettings from '$lib/components/settings/excerpt-settings.svelte';
   import TopicSettings from '$lib/components/settings/topic-settings.svelte';
   import FiltersSettings from '$lib/components/settings/filters-settings.svelte';
   import LogsSettings from '$lib/components/settings/logs-settings.svelte';
@@ -32,6 +34,7 @@
   type SettingsSection =
     | 'general'
     | 'sharing'
+    | 'excerpts'
     | 'ai'
     | 'import-export'
     | 'folders'
@@ -45,6 +48,7 @@
     { id: 'general' as const, label: 'General', icon: Settings },
     { id: 'sharing' as const, label: 'Sharing', icon: Share2 },
     { id: 'ai' as const, label: 'AI / Grouping', icon: Brain },
+    { id: 'excerpts' as const, label: 'Anti-clickbait', icon: TextSearch },
     { id: 'import-export' as const, label: 'Import / Export', icon: FolderInput },
     { id: 'folders' as const, label: 'Folders', icon: FolderIcon },
     { id: 'feeds' as const, label: 'Feeds', icon: Rss },
@@ -202,6 +206,8 @@
         />
       {:else if activeSection === 'sharing'}
         <SharingSettings bind:instapaperUsername bind:instapaperPassword />
+      {:else if activeSection === 'excerpts'}
+        <ExcerptSettings bind:gptKeyConfigured />
       {:else if activeSection === 'ai'}
         <GroupingSettings bind:groupingMethod bind:gptModel bind:gptKeyConfigured />
         {#if groupingMethod === 'similarity'}

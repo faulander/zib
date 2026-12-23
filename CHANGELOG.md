@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## [0.21.0] - 2026-12-23
+
+### Added
+
+- Optional anti-clickbait excerpts show a one-sentence answer beneath the headline in list view. Choose likely clickbait or all recent articles in Settings.
+- Excerpts have their own OpenAI model selection, eligible article count, per-model cache and estimated costs. The feature starts disabled.
+
 ## [0.20.1] - 2026-12-23
 
 ### Fixed

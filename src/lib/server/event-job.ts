@@ -1,3 +1,4 @@
+import { processExcerpts } from './excerpts';
 import { processTopics } from './topic-filter';
 import { recordUsage } from './event-costs';
 import { getDb } from './db';
@@ -18,7 +19,7 @@ export function eventStatus() {
 }
 
 export async function processGrouping() {
-  void processTopics();
+  void processTopics().then(() => processExcerpts());
   if (getSetting('groupingMethod') === 'gpt') return processEvents();
   return processNewEmbeddings();
 }

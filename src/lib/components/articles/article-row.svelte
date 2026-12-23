@@ -150,6 +150,11 @@
         </Badge>
       {/if}
     </div>
+    {#if article.excerpt}
+      <p class="mt-0.5 text-muted-foreground leading-snug break-words"
+        style:font-size={`${12 + appStore.effectiveFontSizeOffset}px`}
+        title="AI-generated excerpt">{article.excerpt}</p>
+    {/if}
   </div>
 
   <button

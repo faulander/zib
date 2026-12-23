@@ -1,3 +1,4 @@
+import { attachExcerpts } from '$lib/server/excerpts';
 import { getEventPage } from '$lib/server/event-page';
 import { getSetting } from '$lib/server/settings';
 import { json } from '@sveltejs/kit';
@@ -49,6 +50,7 @@ export const GET: RequestHandler = async ({ url }) => {
   const groupSimilar = url.searchParams.get('group_similar');
   const useEvents = groupSimilar === 'true' && getSetting('groupingMethod') === 'gpt';
   const articles = useEvents ? getEventPage(filters, getSetting('gptModel')) : getArticles(filters);
+  attachExcerpts(articles);
   const requestedLimit = filters.limit || 50;
   const hasMore = articles.length >= requestedLimit;
   // The cursor must refer to the last raw result, not the last displayed
