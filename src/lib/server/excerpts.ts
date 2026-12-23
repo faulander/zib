@@ -36,10 +36,10 @@ function candidates(model: string) {
     .prepare(
       `SELECT a.id,a.title FROM articles a
  WHERE ((a.published_at>=? AND a.published_at<=?)
- OR (a.published_at IS NULL AND a.created_at>=datetime('now','-1 day')))
+ OR a.created_at>=datetime('now','-1 day'))
  AND a.id NOT IN topic_hidden
  AND NOT EXISTS(SELECT 1 FROM article_excerpts x WHERE x.article_id=a.id AND x.model=?)
- ORDER BY a.published_at DESC,a.id DESC`
+ ORDER BY a.created_at DESC,a.published_at DESC,a.id DESC`
     )
     .all(new Date(Date.now() - 86400000).toISOString(), new Date().toISOString(), model) as {
     id: number;
@@ -173,7 +173,8 @@ export async function processExcerpts() {
       'INSERT OR IGNORE INTO article_excerpts(article_id,model,answer) SELECT id,?,? FROM articles WHERE id=?'
     );
     for (const { id, title } of candidates(model)) {
-      if (!active()) break;
+      // A refresh arrived during a request. Rebuild the shortlist newest arrivals first.
+      if (queued || !active()) break;
       if (mode === 'clickbait' && !teaser(title)) continue;
       const row = get.get(id) as Candidate | null;
       if (!row) continue;

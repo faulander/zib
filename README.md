@@ -78,7 +78,7 @@ Open **Settings → Anti-clickbait** to show a short answer in smaller text belo
 
 Choose a suggested model or enter a Responses API model ID that supports strict structured output. Excerpts share the OpenAI key and model rates with grouping and filtering. The model selection and estimated costs are separate. Review the eligible count before saving.
 
-- Saving an enabled mode starts processing visible articles published in the past 24 hours, including read items. Undated items use their arrival time. Feed refreshes pick up new articles.
+- Saving an enabled mode starts processing visible articles published or imported in the past 24 hours, including read items and older posts from newly added feeds. After a refresh, new arrivals take priority over older pending articles. An in-progress request finishes first.
 - ZiB uses available article text and may fetch the publisher page if the feed is short. It sends the headline and up to 6,000 characters of text to OpenAI. Each generation request can cost money even if no answer is displayed.
 - GPT is asked to answer in the headline’s language and quote a supporting passage. ZiB checks that the passage appears in the source and skips missing or malformed answers. The check cannot guarantee accuracy.
 - ZiB caches results, including skips, per article and model. Switching models can incur new charges. Turning excerpts off hides them and stops further processing. An in-flight request may still be billed.

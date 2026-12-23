@@ -175,7 +175,7 @@
         <div class="space-y-1 text-sm">
           <p class="font-medium">
             {#if countedModel === model.trim()}{status.pending[mode].toLocaleString()} eligible articles
-              in the past 24 hours{:else}Checking eligibility…{/if}
+              published or imported in the past 24 hours{:else}Checking eligibility…{/if}
           </p>
           <p class="text-muted-foreground">
             Saving starts paid processing and checks new arrivals after refreshes. ZiB may fetch

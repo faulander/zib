@@ -72,6 +72,7 @@ test('opt-in excerpt processing, extraction, usage isolation, caching and cancel
   );
   insert.run('d', 'Why hidden?', now, null, source, null);
   insert.run('e', 'Why old?', '2020-01-01', null, source, null);
+  db.run("UPDATE articles SET created_at='2020-01-01' WHERE guid='e'");
   db.run("INSERT INTO filters(name,rule,is_enabled) VALUES('hide','hidden',1)");
   let calls = 0,
     downloads = 0,
@@ -156,6 +157,11 @@ test('opt-in excerpt processing, extraction, usage isolation, caching and cancel
   saveExcerpts('clickbait', 'gpt-5.4-mini');
   await idle();
   assert.deepEqual(list(), ['a']);
+  // A new subscription imports posts whose publication date predates the window.
+  insert.run('f', 'Why now?', '2020-01-01', null, source, null);
+  assert.deepEqual(excerptStatus().pending, { clickbait: 1, all: 1 });
+  await processExcerpts();
+  assert.deepEqual(list(), ['a', 'f']);
   assert.equal(
     getArticles().every((a) => !a.is_read),
     true
