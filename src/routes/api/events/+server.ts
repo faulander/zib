@@ -1,9 +1,9 @@
 import type { RequestHandler } from './$types';
 import { serverEvents, EVENTS } from '$lib/server/events';
+import { activeExcerptId } from '$lib/server/excerpts';
 
 const encoder = new TextEncoder();
 const heartbeatMessage = encoder.encode(': heartbeat\n\n');
-const connectedMessage = encoder.encode('event: connected\ndata: {}\n\n');
 const HEARTBEAT_INTERVAL = 5 * 1000;
 type Client = { controller: ReadableStreamDefaultController<Uint8Array>; disconnect: () => void };
 const clients = new Set<Client>();
@@ -20,6 +20,10 @@ function notifyClients(event: string, data?: unknown) {
 }
 
 // Listen to server events and forward to clients
+serverEvents.on(EVENTS.EXCERPT_PROGRESS, (data) => {
+  notifyClients(EVENTS.EXCERPT_PROGRESS, data);
+});
+
 serverEvents.on(EVENTS.FEEDS_REFRESHED, (data) => {
   notifyClients('feeds-refreshed', data);
 });
@@ -57,7 +61,10 @@ export const GET: RequestHandler = ({ request, platform }) => {
       clients.add(client);
       request.signal.addEventListener('abort', disconnect, { once: true });
       if (request.signal.aborted) disconnect();
-      else controller.enqueue(connectedMessage);
+      else {
+        const snapshot = JSON.stringify({ id: activeExcerptId });
+        controller.enqueue(encoder.encode(`event: connected\ndata: ${snapshot}\n\n`));
+      }
     },
     cancel() {
       client.disconnect();

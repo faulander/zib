@@ -141,6 +141,28 @@ CREATE VIEW IF NOT EXISTS topic_hidden AS
   SELECT article_id FROM topic_decisions
   WHERE hidden=1 AND (SELECT enabled FROM topic_filter WHERE id=1)=1;
 
+CREATE TABLE IF NOT EXISTS repeat_settings (
+  id INTEGER PRIMARY KEY CHECK(id=1), mode TEXT NOT NULL, days INTEGER NOT NULL,
+  threshold INTEGER NOT NULL, model TEXT NOT NULL, cursor INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS repeat_matches (
+  article_id INTEGER PRIMARY KEY REFERENCES articles(id) ON DELETE CASCADE,
+  matches INTEGER NOT NULL, automatic INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS article_read_times (
+  article_id INTEGER PRIMARY KEY REFERENCES articles(id) ON DELETE CASCADE,
+  read_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_read_times ON article_read_times(read_at);
+-- Cover individual, grouped and bulk read actions. A null timestamp records a manual reset.
+CREATE TRIGGER IF NOT EXISTS track_article_read AFTER UPDATE OF is_read ON articles
+WHEN new.is_read != old.is_read BEGIN
+  INSERT INTO article_read_times(article_id,read_at)
+  VALUES(new.id,CASE WHEN new.is_read=1 THEN CURRENT_TIMESTAMP END)
+  ON CONFLICT(article_id) DO UPDATE SET read_at=excluded.read_at;
+  DELETE FROM repeat_matches WHERE article_id=new.id AND new.is_read=0;
+END;
+
 CREATE TABLE IF NOT EXISTS event_prices (
   model TEXT PRIMARY KEY, input REAL NOT NULL, cached REAL NOT NULL, output REAL NOT NULL
 );

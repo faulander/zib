@@ -1,3 +1,4 @@
+import { attachPreviousReads } from '$lib/server/repeats';
 import { attachExcerpts } from '$lib/server/excerpts';
 import { getEventPage } from '$lib/server/event-page';
 import { getSetting } from '$lib/server/settings';
@@ -51,6 +52,7 @@ export const GET: RequestHandler = async ({ url }) => {
   const useEvents = groupSimilar === 'true' && getSetting('groupingMethod') === 'gpt';
   const articles = useEvents ? getEventPage(filters, getSetting('gptModel')) : getArticles(filters);
   attachExcerpts(articles);
+  attachPreviousReads(articles);
   const requestedLimit = filters.limit || 50;
   const hasMore = articles.length >= requestedLimit;
   // The cursor must refer to the last raw result, not the last displayed

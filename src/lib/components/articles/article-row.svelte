@@ -141,8 +141,19 @@
 
     <div class="flex items-center gap-2">
       <h3 class={cn(fontSizeClass(), 'truncate flex-1 min-w-0', !article.is_read && 'font-semibold')}>
+        {#if appStore.excerptProgress.id === article.id}
+          <span role="status" title="Generating excerpt…" class="mr-1 inline-flex align-middle text-primary">
+            <Loader2 class="size-3.5 motion-safe:animate-spin" aria-hidden="true" />
+            <span class="sr-only">Generating excerpt…</span>
+          </span>
+        {/if}
         {article.title}
       </h3>
+      {#if article.previousReads}
+        <Badge variant="secondary" class="shrink-0 text-xs" title="Previous articles marked read about this story">
+          Already read ×{article.previousReads}
+        </Badge>
+      {/if}
       {#if article.similar_count && article.similar_count > 0}
         <Badge variant="secondary" class="shrink-0 gap-1 text-xs">
           <Layers class="h-3 w-3" />

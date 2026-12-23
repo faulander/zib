@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## [0.22.0] - 2026-12-23
+
+### Added
+
+- Optional previously read story detection under AI / Grouping. Show a badge or automatically mark repeated coverage read after a configurable number of earlier reports within 1, 3, 7 or 14 days.
+- Separate model selection, cost estimates, a check for new developments and an undo action for recent automatic read marks.
+- Read timestamps for future comparisons. Existing read articles use their import dates.
+- A spinner beside the headline shows when ZiB is generating an excerpt.
+
+### Changed
+
+- GPT event grouping now explicitly links obituaries and tributes to reports of the same death while distinguishing new developments.
+
 ## [0.21.1] - 2026-12-23
 
 ### Fixed

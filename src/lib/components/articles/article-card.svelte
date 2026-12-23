@@ -81,6 +81,11 @@
 
   <!-- Content area -->
   <div class="flex flex-col flex-1 p-3">
+    {#if article.previousReads}
+      <Badge variant="secondary" class="mb-1 self-start text-xs" title="Previous articles marked read about this story">
+        Already read ×{article.previousReads}
+      </Badge>
+    {/if}
     <h3 class={cn('text-sm line-clamp-3', !article.is_read ? 'font-semibold' : 'font-normal text-muted-foreground')}>{article.title}</h3>
     <div class="text-xs text-muted-foreground mt-auto pt-1">
       {#if article.feed_title}

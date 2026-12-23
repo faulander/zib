@@ -28,6 +28,7 @@
   import TopicSettings from '$lib/components/settings/topic-settings.svelte';
   import FiltersSettings from '$lib/components/settings/filters-settings.svelte';
   import LogsSettings from '$lib/components/settings/logs-settings.svelte';
+  import RepeatSettings from '$lib/components/settings/repeat-settings.svelte';
   import GroupingSettings from '$lib/components/settings/grouping-settings.svelte';
   import AiSettings from '$lib/components/settings/ai-settings.svelte';
 
@@ -210,6 +211,7 @@
         <ExcerptSettings bind:gptKeyConfigured />
       {:else if activeSection === 'ai'}
         <GroupingSettings bind:groupingMethod bind:gptModel bind:gptKeyConfigured />
+        <RepeatSettings bind:gptKeyConfigured />
         {#if groupingMethod === 'similarity'}
           <AiSettings
             bind:embeddingProvider

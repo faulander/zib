@@ -265,7 +265,10 @@ function initSettings(settings: {
 }
 
 // Export reactive getters and setters
+const excerptProgress = $state<{ id: number | null }>({ id: null });
+
 export const appStore = {
+  excerptProgress,
   // Getters (reactive)
   get hideReadArticles() {
     return hideReadArticles;

@@ -15,6 +15,14 @@ type Candidate = {
   rss_content: string | null;
   full_content: string | null;
 };
+export let activeExcerptId: number | null = null;
+
+function reportProgress(id: number | null, answer?: string | null) {
+  const previous = activeExcerptId;
+  activeExcerptId = id;
+  serverEvents.emit(EVENTS.EXCERPT_PROGRESS, { id, previous, answer });
+}
+
 let running = false,
   queued = false,
   revision = 0,
@@ -96,6 +104,7 @@ export function saveExcerpts(mode: Mode, model: string, key?: string) {
     setSetting('excerptMode', mode);
   })();
   revision++;
+  if (activeExcerptId !== null) reportProgress(null);
   error = '';
   serverEvents.emit(EVENTS.ARTICLES_UPDATED, { excerpts: true });
   if (mode !== 'off') void processExcerpts();
@@ -178,6 +187,7 @@ export async function processExcerpts() {
       if (mode === 'clickbait' && !teaser(title)) continue;
       const row = get.get(id) as Candidate | null;
       if (!row) continue;
+      reportProgress(id);
       const source = await excerptSource(row);
       if (!active()) break;
       let answer = null;
@@ -191,6 +201,7 @@ export async function processExcerpts() {
         answer = supportedAnswer(result.text, title, source);
       }
       insert.run(model, answer, id);
+      reportProgress(null, answer);
       checked++;
       if (answer) {
         generated++;
@@ -207,6 +218,7 @@ export async function processExcerpts() {
           ? err.message
           : 'Could not generate excerpts. Check the API key, model and connection.';
   } finally {
+    if (activeExcerptId !== null) reportProgress(null);
     running = false;
     if (generated) serverEvents.emit(EVENTS.ARTICLES_UPDATED, { excerpts: true });
     if (queued) {

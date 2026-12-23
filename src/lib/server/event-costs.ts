@@ -34,9 +34,10 @@ export function recordUsage(
     .prepare('INSERT INTO event_usage(run,model,input,cached,output,usd) VALUES(?,?,?,?,?,?)')
     .run(run, model, input, cached, output, usd);
 }
-export function usageSummary(kind: 'grouping' | 'topics' | 'excerpts' = 'grouping') {
+export function usageSummary(kind: 'grouping' | 'topics' | 'excerpts' | 'repeats' = 'grouping') {
   const scope = {
-    grouping: "run NOT LIKE 'topics:%' AND run NOT LIKE 'excerpts:%'",
+    grouping: "run NOT LIKE 'topics:%' AND run NOT LIKE 'excerpts:%' AND run NOT LIKE 'repeats:%'",
+    repeats: "run LIKE 'repeats:%'",
     topics: "run LIKE 'topics:%'",
     excerpts: "run LIKE 'excerpts:%'"
   }[kind];

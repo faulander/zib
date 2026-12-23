@@ -50,6 +50,12 @@ test('automatic extraction rejects private addresses and uses safe RSS fallback'
 });
 test('opt-in excerpt processing, extraction, usage isolation, caching and cancellation', async (t) => {
   const db = getDb();
+  const worker = await import('../src/lib/server/excerpts.ts');
+  const { serverEvents, EVENTS } = await import('../src/lib/server/events.ts');
+  const progress: Array<{ id: number | null; previous: number | null; answer?: string | null }> = [];
+  const record = (event: (typeof progress)[number]) => { progress.push(event); };
+  serverEvents.on(EVENTS.EXCERPT_PROGRESS, record);
+  t.after(() => { serverEvents.off(EVENTS.EXCERPT_PROGRESS, record); });
   const realFetch = globalThis.fetch;
   t.after(() => {
     globalThis.fetch = realFetch;
@@ -128,6 +134,14 @@ test('opt-in excerpt processing, extraction, usage isolation, caching and cancel
   await idle();
   assert.equal(excerptStatus().error, '');
   assert.equal(downloads, 1);
+  assert.equal(progress.length, 4);
+  assert.equal(worker.activeExcerptId, null);
+  assert.ok(progress.some((event) => event.id === null && event.answer === answer));
+  assert.ok(progress.some((event) => event.id === null && event.answer === null));
+  for (const i of [0, 2]) {
+    assert.ok(progress[i].id);
+    assert.equal(progress[i].id, progress[i + 1].previous);
+  }
   assert.equal(calls, 2);
   assert.deepEqual(list(), ['a']);
   assert.equal(usageSummary('excerpts').total.requests, 2);
@@ -146,11 +160,14 @@ test('opt-in excerpt processing, extraction, usage isolation, caching and cancel
   saveExcerpts('clickbait', 'custom-model');
   await idle();
   assert.match(excerptStatus().error, /429/);
+  assert.equal(worker.activeExcerptId, null);
   assert.deepEqual(list(), []);
   fail = false;
   block = true;
   saveExcerpts('all', 'custom-model');
+  assert.ok(worker.activeExcerptId);
   saveExcerpts('off', 'custom-model');
+  assert.equal(worker.activeExcerptId, null);
   gate.resolve();
   await idle();
   assert.equal(excerptStatus().pending.all, 3);

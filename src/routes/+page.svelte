@@ -372,7 +372,17 @@
     };
 
     // A (re)connect only resyncs when nothing loaded recently; real events always reload.
-    eventSource.addEventListener('connected', () => {
+    const clearProgress = () => { appStore.excerptProgress.id = null; };
+    eventSource.addEventListener('error', clearProgress);
+    eventSource.addEventListener('excerpt-progress', (event) => {
+      const { id, previous, answer } = JSON.parse(event.data);
+      appStore.excerptProgress.id = id;
+      if (answer && appStore.articles.some((article) => article.id === previous)) {
+        appStore.updateArticleInList(previous, { excerpt: answer });
+      }
+    });
+    eventSource.addEventListener('connected', (event) => {
+      appStore.excerptProgress.id = JSON.parse(event.data).id ?? null;
       if (Date.now() - lastLoadAt > RECENT_LOAD_MS) queueReload();
     });
     eventSource.addEventListener('feeds-refreshed', queueReload);
@@ -403,6 +413,7 @@
       document.removeEventListener('visibilitychange', handleVisibility);
       window.removeEventListener('focus', handleFocus);
       eventSource.close();
+      clearProgress();
     };
   });
 </script>

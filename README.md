@@ -72,13 +72,24 @@ ZIB stores all data in a SQLite database. By default, this is located at `data/r
 DATABASE_PATH=/path/to/your/rss.db
 ```
 
+## Previously read stories
+
+Open **Settings → AI / Grouping → Previously read stories**. The feature starts off. Choose **Show an “Already read” badge** to try it without changing unread counts, or **Automatically mark as read** to move repeated coverage out of Unread. Choose a lookback of 24 hours, 3, 7 or 14 days and a minimum of 1, 2, 3 or 5 articles. The defaults are 7 days and 3 articles.
+
+- ZiB checks new arrivals across feeds after refresh. Enabling the feature leaves your current unread list alone. Existing read articles can provide context. ZiB records when you mark articles read, including bulk actions. For older read marks without a timestamp it uses the import date.
+- ZiB looks for shared headline terms locally, then sends candidate headlines, publication dates and up to 110 characters of RSS text per article to OpenAI. It checks each match twice and separately asks whether the incoming story contains a new development. For example, another obituary can match an earlier death announcement. A newly announced memorial should stay visible.
+- Each pass can incur charges. This setting has its own model selection and cost totals, shares the OpenAI key and rates, and works independently of the 24-hour event groups. Use a Responses API model that supports strict structured output.
+- Saved, starred, opened and manually restored articles stay protected. Automatic read marks from this feature never count toward the threshold. Incomplete checks leave articles visible for retry on refresh.
+- The badge shows how many earlier reports matched. Check **Recent matches** for the last 20 decisions and use **Undo** to restore an automatic mark. You can also mark the article unread in All Items. Switching off stops new checks and hides badges while preserving read status.
+- Matching can miss translations and unusual headlines or mistake a follow-up for a repeat. Start with badges if you want to review the results.
+
 ## Anti-clickbait excerpts
 
 Open **Settings → Anti-clickbait** to show a short answer in smaller text below each eligible headline. The default is **Off**. Choose **Clickbait headlines only** to pick likely teasers locally using German and English phrases and punctuation. This can miss some teasers and include ordinary questions. **All articles** also requests a concrete detail for straightforward headlines.
 
 Choose a suggested model or enter a Responses API model ID that supports strict structured output. Excerpts share the OpenAI key and model rates with grouping and filtering. The model selection and estimated costs are separate. Review the eligible count before saving.
 
-- Saving an enabled mode starts processing visible articles published or imported in the past 24 hours, including read items and older posts from newly added feeds. After a refresh, new arrivals take priority over older pending articles. An in-progress request finishes first.
+- Saving an enabled mode starts processing visible articles published or imported in the past 24 hours, including read items and older posts from newly added feeds. After a refresh, new arrivals take priority over older pending articles. An in-progress request finishes first. A spinner beside a headline marks the article currently being processed. It disappears when processing ends, even if ZiB skips the answer.
 - ZiB uses available article text and may fetch the publisher page if the feed is short. It sends the headline and up to 6,000 characters of text to OpenAI. Each generation request can cost money even if no answer is displayed.
 - GPT is asked to answer in the headline’s language and quote a supporting passage. ZiB checks that the passage appears in the source and skips missing or malformed answers. The check cannot guarantee accuracy.
 - ZiB caches results, including skips, per article and model. Switching models can incur new charges. Turning excerpts off hides them and stops further processing. An in-flight request may still be billed.
@@ -136,6 +147,8 @@ Run the offline checks without an API key.
 node --test tests/event-test.mjs
 bun test tests/event-grouping.test.js
 bun test tests/topic-filter.test.ts
+bun test tests/excerpts.test.ts
+bun test tests/repeats.test.ts
 ```
 
 ## License

@@ -70,6 +70,7 @@ export interface Article extends Omit<ArticleRow, 'is_read' | 'is_starred' | 'is
   similar_ids?: number[];
   similar_unread_ids?: number[];
   excerpt?: string;
+  previousReads?: number;
   // FTS5 search snippet (present when search is active)
   search_snippet?: string;
 }
