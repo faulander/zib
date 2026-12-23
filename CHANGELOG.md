@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## [0.23.0] - 2026-12-23
+
+### Added
+
+- Preview OPML imports, review duplicates and invalid entries, and choose whether to refresh new subscriptions immediately.
+- Import nested folders as paths and preserve feed descriptions and empty folders on export.
+
+### Fixed
+
+- Reimporting subscriptions reuses existing folders and skips duplicate feed URLs. If a database write fails, ZiB rolls back the import.
+
 ## [0.22.0] - 2026-12-23
 
 ### Added

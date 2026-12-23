@@ -72,6 +72,15 @@ ZIB stores all data in a SQLite database. By default, this is located at `data/r
 DATABASE_PATH=/path/to/your/rss.db
 ```
 
+## OPML import and export
+
+Go to **Settings → Import / Export**. Choose a UTF-8 `.opml` or `.xml` file up to 5 MB. Review the new feeds, folders, duplicates and invalid entries before selecting **Confirm import**. Previewing a file leaves your library unchanged.
+
+- ZiB accepts RSS and Atom subscriptions with HTTP or HTTPS feed URLs. It skips duplicate URLs, keeps existing subscriptions in their current folders and reuses matching folder names. Nested folders become names such as `News / Europe`.
+- **Fetch new feeds immediately** starts a background refresh after confirmation. Clear it to wait for the next scheduled refresh. Enabled GPT features may incur charges when articles arrive.
+- **Export OPML** downloads `feeds.opml` in OPML 2.0 format with titles, feed URLs, website URLs, descriptions and folders, including empty folders. Keep the file private if it contains subscription tokens.
+- For articles, read status, filters and settings, use **Database Backup** on the same screen.
+
 ## Previously read stories
 
 Open **Settings → AI / Grouping → Previously read stories**. The feature starts off. Choose **Show an “Already read” badge** to try it without changing unread counts, or **Automatically mark as read** to move repeated coverage out of Unread. Choose a lookback of 24 hours, 3, 7 or 14 days and a minimum of 1, 2, 3 or 5 articles. The defaults are 7 days and 3 articles.
@@ -149,6 +158,7 @@ bun test tests/event-grouping.test.js
 bun test tests/topic-filter.test.ts
 bun test tests/excerpts.test.ts
 bun test tests/repeats.test.ts
+bun test tests/opml.test.ts
 ```
 
 ## License

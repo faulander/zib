@@ -143,6 +143,7 @@ export interface MarkReadFilters {
 export interface OPMLOutline {
   title: string;
   xmlUrl?: string;
+  description?: string;
   htmlUrl?: string;
   children?: OPMLOutline[];
 }

@@ -3,6 +3,14 @@
   import { Upload, Download, Database, HardDrive } from '@lucide/svelte';
   import { toast } from 'svelte-sonner';
   import { onMount } from 'svelte';
+  import { invalidateAll } from '$app/navigation';
+  import type { ImportResult } from '$lib/server/opml';
+
+  let file = $state<File>();
+  let result = $state<ImportResult>();
+  let refresh = $state(true);
+  let error = $state('');
+  let picker: HTMLInputElement;
 
   let isImporting = $state(false);
   let isBackingUp = $state(false);
@@ -17,7 +25,9 @@
       const res = await fetch('/api/backup');
       const data = await res.json();
       backups = data.backups || [];
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
   }
 
   async function handleBackup() {
@@ -44,87 +54,170 @@
     return (bytes / 1048576).toFixed(1) + ' MB';
   }
 
-  function handleImportClick() {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = '.opml,.xml';
-    input.onchange = async (e) => {
-      const file = (e.target as HTMLInputElement).files?.[0];
-      if (!file) return;
-
-      isImporting = true;
-      const formData = new FormData();
-      formData.append('file', file);
-
-      try {
-        const res = await fetch('/api/import/opml', {
-          method: 'POST',
-          body: formData
-        });
-
-        const text = await res.text();
-        console.log('[Import] Response status:', res.status);
-        console.log('[Import] Response text:', text);
-
-        let result;
-        try {
-          result = JSON.parse(text);
-        } catch {
-          console.error('[Import] Failed to parse JSON:', text);
-          toast.error('Server returned invalid response');
-          return;
-        }
-
-        if (res.ok) {
-          toast.success(`Imported ${result.feeds_created || 0} feeds`);
-          window.dispatchEvent(new CustomEvent('reload-data'));
-        } else {
-          console.error('Import failed:', result);
-          toast.error(result.error || 'Import failed');
-        }
-      } catch (err) {
-        console.error('Import failed:', err);
-        toast.error('Import failed: ' + (err instanceof Error ? err.message : 'Unknown error'));
-      } finally {
-        isImporting = false;
+  async function submit(selected: File, preview: boolean) {
+    error = '';
+    isImporting = true;
+    try {
+      if (selected.size > 5 * 1024 * 1024) throw Error('Choose a file up to 5 MB.');
+      const body = new FormData();
+      body.append('file', selected);
+      const response = await fetch(
+        '/api/import/opml?preview=' + preview + '&refresh=' + (!preview && refresh),
+        { method: 'POST', body }
+      );
+      const data = await response.json();
+      if (!response.ok) throw Error(data.error || 'Unable to import this file.');
+      result = data;
+      if (preview) file = selected;
+      else {
+        file = undefined;
+        window.dispatchEvent(new CustomEvent('reload-data'));
+        void invalidateAll().catch(() =>
+          toast.error('Import complete. Reload Settings to see the new feeds.')
+        );
       }
-    };
-    input.click();
+    } catch (e) {
+      error = e instanceof Error ? e.message : 'Could not import subscriptions.';
+    } finally {
+      isImporting = false;
+    }
+  }
+  function reset() {
+    file = undefined;
+    result = undefined;
+    error = '';
   }
 </script>
 
-<section>
-  <div class="mb-4">
+<section class="space-y-4">
+  <div>
     <h2 class="text-lg font-semibold">Import / Export</h2>
-    <p class="text-sm text-muted-foreground">Import or export feeds as OPML</p>
+    <p class="text-sm text-muted-foreground">
+      Move subscriptions between ZiB and other feed readers.
+    </p>
   </div>
-
-  <div class="space-y-3">
-    <div class="flex items-center gap-4 p-4 border rounded-lg">
-      <div class="flex-1">
-        <div class="font-medium">Import OPML</div>
-        <div class="text-sm text-muted-foreground">Import feeds and folders from an OPML file</div>
+  <div class="space-y-4 rounded-lg border p-4">
+    <div class="flex flex-wrap items-center gap-3">
+      <div class="min-w-40 flex-1">
+        <h3 class="font-medium">Import OPML</h3>
+        <p class="text-sm text-muted-foreground">
+          Preview a .opml or .xml file up to 5 MB before adding feeds.
+        </p>
       </div>
-      <Button onclick={handleImportClick} disabled={isImporting}>
-        <Upload class="h-4 w-4 mr-2" />
-        {isImporting ? 'Importing...' : 'Import'}
+      <input
+        type="file"
+        class="hidden"
+        bind:this={picker}
+        accept=".opml,.xml"
+        onchange={() => {
+          const selected = picker.files?.[0];
+          picker.value = '';
+          if (selected) {
+            reset();
+            void submit(selected, true);
+          }
+        }}
+      />
+      <Button
+        variant={file ? 'outline' : 'default'}
+        disabled={isImporting}
+        onclick={() => picker.click()}
+      >
+        <Upload class="mr-2 size-4" />{isImporting && !file
+          ? 'Reading…'
+          : file
+            ? 'Change file'
+            : 'Choose file'}
       </Button>
     </div>
-
-    <div class="flex items-center gap-4 p-4 border rounded-lg">
-      <div class="flex-1">
-        <div class="font-medium">Export OPML</div>
-        <div class="text-sm text-muted-foreground">
-          Download all feeds and folders as an OPML file
-        </div>
+    {#if error}<p role="alert" class="text-sm text-destructive">{error}</p>{/if}
+    {#if result}
+      <div role="status" class="space-y-2 rounded-md bg-muted/50 p-3 text-sm">
+        <p class="font-medium break-all">{file ? file.name : 'Import complete'}</p>
+        <p>
+          {result.feeds_created} new feeds · {result.folders_created} new folders · {result.feeds_skipped}
+          duplicates · {result.errors.length} invalid
+        </p>
+        {#if file}
+          <p class="text-muted-foreground">
+            Existing subscriptions stay in place. Nested folders use names like News / Europe.
+          </p>
+        {:else if refresh && result.feeds_created}
+          <p class="text-muted-foreground">New feeds are refreshing in the background.</p>
+        {/if}
       </div>
-      <a href="/api/export/opml" download="feeds.opml">
-        <Button variant="outline">
-          <Download class="h-4 w-4 mr-2" />
-          Export
-        </Button>
-      </a>
+      {#if result.errors.length}
+        <details class="text-sm">
+          <summary class="cursor-pointer">Skipped entries ({result.errors.length})</summary>
+          <ul class="mt-2 max-h-40 overflow-auto text-muted-foreground">
+            {#each result.errors as issue, i (i)}<li class="break-words">{issue}</li>{/each}
+          </ul>
+        </details>
+      {/if}
+      {#if result.folders.length}
+        <details class="text-sm">
+          <summary class="cursor-pointer">New folders ({result.folders.length})</summary>
+          <ul class="mt-2 max-h-40 overflow-auto">
+            {#each result.folders as folder (folder)}<li class="break-words">{folder}</li>{/each}
+          </ul>
+        </details>
+      {/if}
+      {#if result.feeds.length}
+        <details open={!!file} class="text-sm">
+          <summary class="cursor-pointer">Subscriptions ({result.feeds.length})</summary>
+          <ul class="mt-2 max-h-56 divide-y overflow-auto">
+            {#each result.feeds as feed, i (i)}
+              <li class="flex items-center justify-between gap-2 py-2 pr-2">
+                <div class="min-w-0 break-words">
+                  {feed.title}
+                  <p class="text-xs text-muted-foreground">
+                    {feed.host} · {feed.folder ?? 'Unfiled'}
+                  </p>
+                </div>
+                <span class="text-xs text-muted-foreground"
+                  >{feed.duplicate ? 'Duplicate' : file ? 'New' : 'Added'}</span
+                >
+              </li>
+            {/each}
+          </ul>
+        </details>
+      {/if}
+      {#if file && result.feeds_created}
+        <label class="flex items-start gap-2 text-sm"
+          ><input type="checkbox" class="mt-1" disabled={isImporting} bind:checked={refresh} />
+          <span
+            >Fetch new feeds immediately<span class="block text-xs text-muted-foreground"
+              >Otherwise ZiB waits for scheduled refresh. Enabled GPT features may incur charges
+              when articles arrive.</span
+            ></span
+          >
+        </label>
+      {/if}
+      <div class="flex gap-2">
+        {#if file && (result.feeds_created || result.folders_created)}
+          <Button disabled={isImporting} onclick={() => file && submit(file, false)}
+            >{isImporting ? 'Importing…' : 'Confirm import'}</Button
+          >
+        {:else if file}<p class="self-center text-sm text-muted-foreground">
+            Nothing new to import.
+          </p>{/if}
+        <Button variant="outline" onclick={reset} disabled={isImporting}
+          >{file ? 'Cancel' : 'Done'}</Button
+        >
+      </div>
+    {/if}
+  </div>
+  <div class="flex flex-wrap items-center gap-3 rounded-lg border p-4">
+    <div class="min-w-40 flex-1">
+      <h3 class="font-medium">Export OPML</h3>
+      <p class="text-sm text-muted-foreground">
+        Download all feeds and folders. Keep this file private if your feed URLs contain access
+        tokens.
+      </p>
     </div>
+    <Button href="/api/export/opml" download="feeds.opml" variant="outline"
+      ><Download class="mr-2 size-4" />Export OPML</Button
+    >
   </div>
 </section>
 

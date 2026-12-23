@@ -1,46 +1,41 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { importOPML } from '$lib/server/opml';
+import { importOPML, maxBytes, OpmlError } from '$lib/server/opml';
+import { refreshAllFeeds } from '$lib/server/feed-fetcher';
+import { processGrouping } from '$lib/server/event-job';
+import { EVENTS, serverEvents } from '$lib/server/events';
 
-export const POST: RequestHandler = async ({ request }) => {
-  console.log('[API] POST /api/import/opml - Starting');
+async function refreshImported(ids: number[]) {
+  const result = await refreshAllFeeds(ids);
+  serverEvents.emit(EVENTS.FEEDS_REFRESHED, { added: result.total_added });
+  await processGrouping();
+}
 
+export const POST: RequestHandler = async ({ request, url }) => {
+  const preview = url.searchParams.get('preview') === 'true';
+  const refresh = url.searchParams.get('refresh') === 'true';
+  if (Number(request.headers.get('content-length')) > maxBytes + 65536)
+    return json({ error: 'The OPML file exceeds 5 MB.' }, { status: 413 });
+  let xml: string;
   try {
-    const contentType = request.headers.get('content-type') || '';
-    console.log('[API] Content-Type:', contentType);
-
-    let opmlContent: string;
-
-    if (contentType.includes('multipart/form-data')) {
-      const formData = await request.formData();
-      const file = formData.get('file') as File | null;
-
-      if (!file) {
-        console.log('[API] OPML import error: No file provided');
-        return json({ error: 'No file provided' }, { status: 400 });
-      }
-
-      console.log(`[API] OPML file received: ${file.name} (${file.size} bytes)`);
-      opmlContent = await file.text();
-    } else {
-      opmlContent = await request.text();
-      console.log(`[API] OPML content received: ${opmlContent.length} bytes`);
-    }
-
-    if (!opmlContent || opmlContent.trim().length === 0) {
-      console.log('[API] OPML import error: Empty content');
-      return json({ error: 'Empty OPML content' }, { status: 400 });
-    }
-
-    console.log('[API] Calling importOPML...');
-    const result = await importOPML(opmlContent);
-    console.log('[API] OPML import completed:', result);
-    return json(result);
-  } catch (err) {
-    const errorMsg = err instanceof Error ? err.message : 'Failed to parse OPML';
-    const stack = err instanceof Error ? err.stack : '';
-    console.error('[API] OPML import error:', errorMsg);
-    console.error('[API] Stack:', stack);
-    return json({ error: errorMsg }, { status: 400 });
+    if (request.headers.get('content-type')?.includes('multipart/form-data')) {
+      const file = (await request.formData()).get('file');
+      if (!file || typeof file === 'string')
+        return json({ error: 'Choose an OPML file.' }, { status: 400 });
+      if (file.size > maxBytes)
+        return json({ error: 'The OPML file exceeds 5 MB.' }, { status: 413 });
+      xml = await file.text();
+    } else xml = await request.text();
+  } catch {
+    return json({ error: 'Unable to read the uploaded file.' }, { status: 400 });
+  }
+  try {
+    const { newIds, ...result } = importOPML(xml, preview);
+    if (newIds.length && refresh)
+      void refreshImported(newIds).catch(() => console.error('Could not refresh imported feeds'));
+    return json(result, { headers: { 'Cache-Control': 'no-store' } });
+  } catch (error) {
+    if (error instanceof OpmlError) return json({ error: error.message }, { status: 400 });
+    return json({ error: 'Import failed. No subscriptions were changed.' }, { status: 500 });
   }
 };
