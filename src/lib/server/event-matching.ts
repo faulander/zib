@@ -1,4 +1,18 @@
-export type Story = { title: string; excerpt?: string };
+export type Story = {
+  title: string;
+  excerpt?: string;
+  feed_id?: number;
+  image_url?: string | null;
+  date?: string;
+};
+// Some publishers release translations seconds apart with no shared words.
+// An exact timestamp alone is weak evidence because feeds often publish in bulk.
+function translationPriority(a: Story, b: Story) {
+  if (!a.date || !b.date) return 0;
+  const seconds = Math.abs(Date.parse(a.date) - Date.parse(b.date)) / 1000;
+  if (a.image_url && a.image_url === b.image_url && seconds <= 60) return 2;
+  return seconds > 0 && seconds <= 5 ? 1 : 0;
+}
 type Pair = [number, number];
 type Decisions = Record<string, boolean>;
 export const batch = 30;
@@ -12,6 +26,7 @@ export function contexts(rows: Story[], start = 0) {
   // Index earlier reports by word so a refresh only scores plausible pairs.
   const earlier = new Map<string, number[]>();
   const unique = new Set<string>();
+  const recentByFeed = new Map<number, number[]>();
   for (const [i, { title }] of rows.entries()) {
     if (unique.has(title) || title.includes(' • ')) continue;
     const scores = new Map<number, { score: number; shared: number }>();
@@ -31,7 +46,25 @@ export function contexts(rows: Story[], start = 0) {
     }
     const candidates = [...scores].filter(([, v]) => v.score >= 5.6 || v.shared >= 2);
     candidates.sort(([a, x], [b, y]) => y.score - x.score || a - b);
-    for (const [j] of candidates.slice(0, 3)) pairs.push([j, i]);
+    const feed = rows[i].feed_id;
+    const shortlist = new Set<number>();
+    if (feed !== undefined) {
+      const recent = recentByFeed.get(feed) ?? [];
+      if (i >= start) {
+        const translations = recent
+          .map((j) => ({ j, priority: translationPriority(rows[i], rows[j]) }))
+          .filter((item) => item.priority > 0)
+          .sort((a, b) => b.priority - a.priority || b.j - a.j);
+        if (translations.length) shortlist.add(translations[0].j);
+      }
+      recent.push(i);
+      recentByFeed.set(feed, recent);
+    }
+    for (const [j] of candidates) {
+      if (shortlist.size === 3) break;
+      shortlist.add(j);
+    }
+    for (const j of shortlist) pairs.push([j, i]);
     unique.add(title);
   }
   const batches = [];

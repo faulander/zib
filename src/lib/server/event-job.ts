@@ -44,7 +44,7 @@ export async function processEvents() {
       const db = getDb();
       const rows = db
         .prepare(
-          `SELECT a.id,a.title,substr(coalesce(a.rss_content,''),1,3000) AS excerpt,e.event_id
+          `SELECT a.id,a.title,a.feed_id,a.image_url,a.published_at AS date,substr(coalesce(a.rss_content,''),1,3000) AS excerpt,e.event_id
  FROM articles a LEFT JOIN article_events e ON e.article_id=a.id AND e.model=?
  WHERE a.published_at>=? AND a.published_at<=?
  ORDER BY e.event_id IS NULL,a.published_at,a.id`

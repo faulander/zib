@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- GPT grouping now considers translations published seconds apart in the same feed, even when the headlines share no distinctive words.
+
 - Short or grouped pages continue loading through the end of the list without skipping articles at page boundaries.
 - Restored auto-mark-as-read after paginated loading: attach the observer when article rows render and record rows visible before scrolling.
 - Fixed the Docker health probe to use Bun (the image does not include `wget`), and stopped embedding jobs from retrying the same failed articles without end when the provider is unavailable.

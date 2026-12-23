@@ -98,3 +98,34 @@ test('dry run, resume, escaped review and no repeated charges', async (t) => {
   dom.window.close();
   await run(file, true, assert.fail);
 });
+
+import { contexts, payload } from '../src/lib/server/event-matching.ts';
+test('translated reports reach GPT across refreshes without exposing feed or image metadata', () => {
+  for (const [de, en] of [
+    [
+      'SAP will Pariser KI-Startup Pigment für 3 Mrd. Dollar kaufen',
+      'SAP Moves to Buy Paris AI Start-Up Pigment for $3 Billion'
+    ],
+    [
+      'Quanten-Gefahr: FMA und OeNB prüfen 2027 Österreichs Banken',
+      'Quantum Threat: Austria to Check Its Banks’ Defenses in 2027'
+    ],
+    ['Neues Gesetz verabschiedet', 'Parliament approves bill']
+  ]) {
+    const rows = [
+      { title: de, feed_id: 1, image_url: 'private-image', date: '2026-12-22T12:00:17Z' },
+      { title: en, feed_id: 1, image_url: 'private-image', date: '2026-12-22T12:00:19Z' }
+    ];
+    const batches = contexts(rows, 1);
+    assert.deepEqual(batches, [[[0, 1]]]);
+    assert.ok(!payload(batches[0], rows, 'test').input.includes('private-image'));
+    assert.deepEqual(resolveGroups(rows, batches, [{ p0: false }]).anchors, [0, 1]);
+    assert.deepEqual(resolveGroups(rows, batches, [{ p0: true }]).anchors, [0, 0]);
+    rows[1].feed_id = 2;
+    assert.deepEqual(contexts(rows), []);
+    rows[1].feed_id = 1;
+    rows[1].date = rows[0].date;
+    rows[1].image_url = 'other';
+    assert.deepEqual(contexts(rows), []);
+  }
+});

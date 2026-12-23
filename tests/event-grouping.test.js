@@ -42,7 +42,12 @@ test('GPT grouping persists per model, honors filters and cursors and recovers a
       const body = JSON.parse(String(options?.body));
       assert.equal(body.model, model);
       assert.ok(!body.input.includes('<p>'));
-      const matches = Object.fromEntries(Object.keys(JSON.parse(body.input)).map((k) => [k, true]));
+      const matches = Object.fromEntries(
+        Object.entries(JSON.parse(body.input)).map(([k, pair]) => [
+          k,
+          !JSON.stringify(pair).includes('Separate')
+        ])
+      );
       return Response.json({
         status: 'completed',
         output: [
