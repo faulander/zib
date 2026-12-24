@@ -11,7 +11,7 @@ A modern, self-hosted RSS reader built with SvelteKit and Bun. Clean interface, 
 - **Dual View Modes** - Switch between compact list view and visual card view with images
 - **Adjustable Font Size** - Customize article list text size with +/- offset
 - **Highlighted Feeds** - Mark important feeds to sort their articles first or emphasize them visually (or both)
-- **Similar Articles Grouping** - Automatically groups articles about the same topic together
+- **Similar Articles Grouping** - Automatically groups articles about the same topic together. Opening one member marks the entire displayed group as read.
   - **GPT event grouping** - Combine independent reports and translations of the same event, with model selection and cost estimates
   - **Semantic Embeddings** - Optional AI-powered grouping via Ollama (local), OpenAI, or any OpenAI-compatible API
   - **Title Matching** - Built-in Dice coefficient fallback for title-based similarity
@@ -173,6 +173,7 @@ Run the offline checks without an API key.
 node --test tests/event-test.mjs
 node --conditions=browser --test tests/update-notice.mjs
 bun test tests/event-grouping.test.js
+bun test tests/group-read.test.ts
 bun test tests/topic-filter.test.ts
 bun test tests/excerpts.test.ts
 bun test tests/repeats.test.ts

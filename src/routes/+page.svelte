@@ -7,7 +7,7 @@
   import { Button } from '$lib/components/ui/button';
   import Sidebar from '$lib/components/sidebar/sidebar.svelte';
   import ArticleList from '$lib/components/articles/article-list.svelte';
-  import { markReadOnOpen } from '$lib/components/articles/mark-read-on-open';
+  import { markReadOnOpen, waitForOpenReads } from '$lib/components/articles/mark-read-on-open';
   import ArticleModal from '$lib/components/articles/article-modal.svelte';
   import ToolsPanel from '$lib/components/tools-panel.svelte';
   import ThemeToggle from '$lib/components/theme-toggle.svelte';
@@ -238,6 +238,8 @@
     appStore.setIsLoading(!keepList || appStore.articles.length === 0);
     appStore.setIsLoadingMore(false);
     try {
+      await waitForOpenReads();
+      if (requestId !== articlesRequestId) return;
       const params = buildArticleParams();
       const res = await fetch(`/api/articles?${params}`);
       if (!res.ok) throw new Error(`Failed to load articles: ${res.status}`);

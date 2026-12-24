@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## [0.23.4] - 2026-12-24
+
+### Fixed
+
+- Opening an article in a grouped row marks all unread members of that group as read. Closing the reader immediately waits for the update before refreshing the unread list.
+
 ## [0.23.3] - 2026-12-23
 
 ### Changed
