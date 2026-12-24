@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## [0.23.6] - 2026-12-24
+
+### Fixed
+
+- Topic filters use the publication date index and calculate both status counts in one query. Slow requests no longer overlap, and the settings page offers a retry after 15 seconds.
+- **Mark all as read** at the end of the list updates confirmed rows immediately. If a request times out, ZiB unlocks the button and refreshes the list without repeating the write.
+
 ## [0.23.5] - 2026-12-24
 
 ### Fixed

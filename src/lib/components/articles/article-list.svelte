@@ -1,7 +1,7 @@
 <script lang="ts">
   import { toast } from 'svelte-sonner';
   import { appStore } from '$lib/stores/app.svelte';
-  import { READ_WRITE_HEADERS } from '$lib/client-version';
+  import { markListedRead } from './mark-listed-read';
   import ArticleRow from './article-row.svelte';
   import ArticleCard from './article-card.svelte';
   import Spinner from '$lib/components/spinner.svelte';
@@ -62,24 +62,27 @@
 
     isMarkingAllRead = true;
     try {
-      let markedCount = 0;
-      for (const body of requests) {
-        const response = await fetch('/api/mark-read', {
-          method: 'POST',
-          headers: READ_WRITE_HEADERS,
-          body: JSON.stringify(body)
-        });
-        if (!response.ok) throw new Error('Failed to mark articles as read');
-        const result = await response.json();
-        markedCount += result.marked_count;
-      }
+      const markedCount = await markListedRead(requests);
+      // Reflect confirmed rows without waiting for the full sidebar refresh.
+      const markedIds = new Set(ids);
+      const hideRead = (appStore.hideReadArticles || appStore.showUnreadOnly) && !appStore.showSavedOnly;
+      appStore.setArticles(
+        hideRead
+          ? appStore.articles.filter((row) => !markedIds.has(row.id))
+          : appStore.articles.map((row) =>
+              markedIds.has(row.id) ? { ...row, is_read: true } : row
+            )
+      );
       toast.success(`Marked ${markedCount} articles as read`);
-      window.dispatchEvent(new CustomEvent('reload-data'));
-    } catch {
-      toast.error('Failed to mark articles as read');
-      window.dispatchEvent(new CustomEvent('reload-data'));
+    } catch (error) {
+      if (error instanceof Error && error.name === 'TimeoutError') {
+        toast.warning('No confirmation received. Refreshing the list to check read status.');
+      } else {
+        toast.error('Failed to mark articles as read');
+      }
     } finally {
       isMarkingAllRead = false;
+      window.dispatchEvent(new CustomEvent('reload-data'));
     }
   }
 

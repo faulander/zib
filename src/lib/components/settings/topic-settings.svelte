@@ -31,15 +31,21 @@
     if (usage.unpriced && usage.unpriced === usage.requests) return 'Unpriced';
     return '$' + usage.usd.toFixed(5) + (usage.unpriced ? ' + unpriced' : '');
   }
-  let version = 0;
+  let active: AbortController | undefined;
   async function load(save = false) {
-    const id = ++version;
+    if (saving || (active && !save)) return;
+    active?.abort();
+    const controller = new AbortController();
+    active = controller;
+    const timeout = setTimeout(() => controller.abort(), 15000);
+    failed = false;
     if (save) saving = true;
     try {
       const res = await fetch(
         '/api/filters/topics',
         save
           ? {
+              signal: controller.signal,
               method: 'PUT',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
@@ -50,10 +56,10 @@
                 key: key.trim() || undefined
               })
             }
-          : {}
+          : { signal: controller.signal }
       );
       const data = await res.json();
-      if (id !== version) return;
+      if (active !== controller) return;
       if (!res.ok) throw Error(data.error || 'Could not load topic filter');
       if (!status || save) {
         enabled = data.enabled;
@@ -67,11 +73,15 @@
       failed = false;
       if (save) toast.success(enabled ? 'Topic filter saved' : 'Topic filter disabled');
     } catch (err) {
-      if (id !== version) return;
+      if (active !== controller) return;
       failed = true;
       if (save) toast.error(err instanceof Error ? err.message : 'Could not save filter');
     } finally {
-      if (save) saving = false;
+      clearTimeout(timeout);
+      if (active === controller) {
+        active = undefined;
+        saving = false;
+      }
     }
   }
   onMount(() => {
@@ -80,7 +90,8 @@
       if (status?.running && !saving && !failed) void load();
     }, 4000);
     return () => {
-      version++;
+      active?.abort();
+      active = undefined;
       clearInterval(timer);
     };
   });
@@ -89,6 +100,7 @@
 <section class="mb-6 space-y-3">
   <h2 class="text-lg font-semibold">Filters</h2>
   {#if failed}
+    <p role="alert" class="text-sm text-muted-foreground">Could not refresh topic filter settings.</p>
     <Button variant="outline" onclick={() => load()}>Retry loading topic filter</Button>
   {:else if !status}
     <p class="text-sm text-muted-foreground">Loading topic filter…</p>

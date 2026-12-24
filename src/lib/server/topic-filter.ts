@@ -20,17 +20,22 @@ function config(): Config {
     : { archive: false, enabled: false, topics: '', model: getSetting('gptModel') };
 }
 
-// Use indexed ID sets so a refresh doesn't read every archived article body.
+// SQLite can prefer a rowid-ordered table scan for the UNION / batch ORDER BY.
+// Force a date range lookup instead of reading the entire article archive.
 const eligible = `SELECT id FROM articles WHERE is_read=0
- UNION SELECT id FROM articles WHERE published_at>=?
+ UNION SELECT id FROM articles INDEXED BY idx_articles_published_at WHERE published_at>=?
  UNION SELECT id FROM articles WHERE id>(SELECT start_id FROM topic_filter WHERE id=1)`;
 const pending = `SELECT id FROM (${eligible}) WHERE id NOT IN (SELECT article_id FROM topic_decisions)`;
 const cutoff = () => new Date(Date.now() - 86400000).toISOString();
 export function topicStatus() {
   const db = getDb();
   const saved = config();
-  const count = (query: string) =>
-    (db.prepare('SELECT count(*) n FROM (' + query + ')').get(cutoff()) as { n: number }).n;
+  const counts = db
+    .prepare(
+      `SELECT count(*) eligible, count(*) - count(d.article_id) pending
+       FROM (${eligible}) e LEFT JOIN topic_decisions d ON d.article_id=e.id`
+    )
+    .get(cutoff()) as { eligible: number; pending: number };
   const recent = db
     .prepare(
       `SELECT a.id,a.title,f.title AS source FROM topic_decisions d
@@ -50,8 +55,8 @@ export function topicStatus() {
     hidden,
     recent,
     archiveSize: (db.prepare('SELECT count(*) n FROM articles').get() as { n: number }).n,
-    pending: count(pending),
-    eligible: count(eligible),
+    pending: counts.pending,
+    eligible: counts.eligible,
     usage: usageSummary('topics'),
     rates: customRates()
   };

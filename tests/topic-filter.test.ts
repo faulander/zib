@@ -77,11 +77,14 @@ test('opt-in GPT filters are reversible, cached and independent of grouping and 
   await processTopics();
   assert.equal(calls, 0);
   assert.equal(topicStatus().eligible, 4);
+  assert.equal(topicStatus().pending, 4);
   saveTopics(settings, 'private-key');
   await idle();
   assert.equal(topicStatus().error, '');
   assert.equal(topicStatus().hidden, 1);
   assert.equal(topicStatus().checked, 4);
+  assert.equal(topicStatus().eligible, 4);
+  assert.equal(topicStatus().pending, 0);
   assert.equal(topicStatus().recent[0].id, 1);
   assert.equal(topicStatus().usage.total.requests, 2);
   assert.equal(usageSummary().total.requests, 0);
