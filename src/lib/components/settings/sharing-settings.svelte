@@ -7,27 +7,16 @@
 
   interface Props {
     instapaperUsername: string;
-    instapaperPassword: string;
   }
 
-  let {
-    instapaperUsername = $bindable(),
-    instapaperPassword = $bindable()
-  }: Props = $props();
+  let { instapaperUsername = $bindable() }: Props = $props();
 
+  let instapaperPassword = $state('');
   let showInstapaperPassword = $state(false);
   let isSavingInstapaper = $state(false);
   let isEditingInstapaper = $state(false);
 
-  // Store original values for cancel
-  let originalUsername = $state('');
-  let originalPassword = $state('');
-
-  $effect(() => {
-    originalUsername = instapaperUsername;
-    originalPassword = instapaperPassword;
-  });
-
+  let draftUsername = $state('');
   async function saveInstapaperSettings() {
     isSavingInstapaper = true;
     try {
@@ -35,16 +24,16 @@
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          instapaperUsername,
-          instapaperPassword
+          instapaperUsername: draftUsername,
+          instapaperPassword: instapaperPassword || undefined
         })
       });
 
       if (res.ok) {
         toast.success('Instapaper settings saved');
         isEditingInstapaper = false;
-        originalUsername = instapaperUsername;
-        originalPassword = instapaperPassword;
+        instapaperUsername = draftUsername;
+        instapaperPassword = '';
       } else {
         toast.error('Failed to save settings');
       }
@@ -72,8 +61,7 @@
       if (res.ok) {
         instapaperUsername = '';
         instapaperPassword = '';
-        originalUsername = '';
-        originalPassword = '';
+        draftUsername = '';
         toast.success('Instapaper account removed');
       } else {
         toast.error('Failed to remove account');
@@ -87,8 +75,8 @@
 
   function cancelEdit() {
     isEditingInstapaper = false;
-    instapaperUsername = originalUsername;
-    instapaperPassword = originalPassword;
+    draftUsername = '';
+    instapaperPassword = '';
   }
 </script>
 
@@ -127,7 +115,7 @@
           <Button
             variant="outline"
             size="sm"
-            onclick={() => (isEditingInstapaper = true)}
+            onclick={() => { draftUsername = instapaperUsername; isEditingInstapaper = true; }}
           >
             <Pencil class="h-3 w-3 mr-1" />
             Edit
@@ -153,7 +141,7 @@
             id="instapaper-username"
             type="text"
             placeholder="your@email.com"
-            bind:value={instapaperUsername}
+            bind:value={draftUsername}
           />
         </div>
 
@@ -163,7 +151,7 @@
             <Input
               id="instapaper-password"
               type={showInstapaperPassword ? 'text' : 'password'}
-              placeholder="Leave empty if not set"
+              placeholder="Leave blank to keep it for this account" autocomplete="new-password"
               bind:value={instapaperPassword}
               class="pr-10"
             />
@@ -187,7 +175,7 @@
         <div class="flex gap-2">
           <Button
             onclick={saveInstapaperSettings}
-            disabled={isSavingInstapaper || !instapaperUsername}
+            disabled={isSavingInstapaper || !draftUsername}
           >
             {isSavingInstapaper ? 'Saving...' : 'Save'}
           </Button>

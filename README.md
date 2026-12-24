@@ -47,13 +47,17 @@ bun run dev
 
 ### Docker
 
+**Upgrading to v0.24.0** requires a private `.env` beside the Compose file before the first restart. Set `ORIGIN` to the exact public HTTPS origin without a trailing slash and set `ZIB_PASSWORD` to a unique random password of at least 24 characters. Generate one with `openssl rand -hex 24` and store it in a password manager. Keep the file readable only by the owner. For local Docker use `ORIGIN=http://localhost:3000`. Use the same hostname in the browser.
+
+The reverse proxy must preserve the original Origin header and reach `zib:3000` on the shared Docker network or use the host loopback binding. The production deployment script validates the remote environment using Python 3 and Docker Compose before syncing. Missing credentials block access. The local Vite dev server allows passwordless loopback development when no password is set. Do not expose it.
+
 ```bash
 # Using Docker Compose (recommended)
 docker compose up -d --build
 
 # Or build and run manually
 docker build -t zib .
-docker run -p 3000:3000 -v $(pwd)/data:/app/data zib
+docker run --env-file .env -p 127.0.0.1:3000:3000 -v $(pwd)/data:/app/data zib
 ```
 
 The app will be available at `http://localhost:3000`.
@@ -67,6 +71,15 @@ when the request finishes.
 ### App updates
 
 ZiB checks for new deployments every minute. When an update is available, choose **Reload now** to load it or **Later** to dismiss the notice for the rest of the page session. You can refresh manually when ready. The notice stays hidden while an article is open. **Reload now** bypasses cached pages and confirms the running version after the update. If the browser keeps you on the old page, choose **Open in new tab**.
+
+## Security
+
+- Sign in with the installation password. Sessions expire after seven days or a server restart. Sign out from Settings. For recovery, change the password in the server environment and recreate the container. Use HTTPS outside loopback. Only health checks and static assets are public.
+- The API requires a session cookie. Writes also require the exact Origin. Per minute, the single installation allows 10 sign-in attempts, 600 API requests, 30 job/settings writes and 6 bulk transfers. These limits are shared across clients. Rejections are logged without credentials. Keep a proxy-level traffic limit as well.
+- The service worker only caches immutable application assets. Private pages require connectivity. Clear old browser site data on shared devices. A new worker removes legacy ZiB caches on activation.
+- Saved credentials are write-only in the UI. Blank inputs preserve credentials for the same endpoint. Changing an embedding URL clears its saved key unless replaced. Environment keys default to the OpenAI URL. Pin custom destinations with `EMBEDDING_API_URL`. Downloaded SQLite snapshots omit the GPT key, embedding key and Instapaper password. Re-enter them after restore. Server snapshots and the live database contain secrets and require filesystem access controls. Treat feed URLs and downloads as private.
+- Set `ZIB_MONTHLY_USD` on the server to pause new GPT and direct OpenAI embedding calls once estimated monthly usage reaches the threshold (UTC). Zero pauses those calls, blank disables the threshold. Unpriced models and unpriced monthly usage block calls when enabled. Settings → AI / Grouping shows the estimate. Requests already started can exceed the threshold. Custom embedding hosts, standalone scripts and other applications are outside this estimate. Older embedding usage was not recorded.
+- Before first use, rotate credentials that may have been exposed by an earlier release.
 
 ## Configuration
 
@@ -141,7 +154,7 @@ Existing installations keep their similarity settings, including Ollama. GPT is 
 
 1. Open **Settings → AI / Grouping** and choose **Same news event · OpenAI GPT**.
 2. Select a suggestion or enter a model ID. The model must support strict JSON schema output in the Responses API.
-3. Enter an OpenAI API key or set `OPENAI_API_KEY` in the server environment. Docker Compose reads the optional `.env` beside the Compose file. Recreate the container after changing it.
+3. Enter an OpenAI API key or set `OPENAI_API_KEY` in the server environment. Docker Compose reads the `.env` beside the Compose file. Recreate the container after changing it.
 4. Review the rates and select **Save and group articles**. Check progress and estimated costs in the same section.
 
 A key saved in the UI takes precedence and is stored in SQLite. Protect database backups accordingly. To pause paid grouping, switch back to similarity and save. This resumes automatic embedding jobs on subsequent refreshes and lets you remove the saved GPT key.

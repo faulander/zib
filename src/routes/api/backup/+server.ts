@@ -15,7 +15,7 @@ export const GET: RequestHandler = async (event) => {
   if (download === 'latest') {
     try {
       allowLongRequest(event);
-      const backupPath = await createBackup();
+      const backupPath = await createBackup(true);
       const data = Bun.file(backupPath);
       cleanOldBackups(5);
 

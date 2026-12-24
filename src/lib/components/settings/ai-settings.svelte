@@ -9,7 +9,6 @@
     embeddingProvider: 'none' | 'ollama' | 'openai' | 'openai-compatible';
     embeddingModel: string;
     embeddingApiUrl: string;
-    embeddingApiKey: string;
     embeddingRateLimit: number;
   }
 
@@ -17,10 +16,11 @@
     embeddingProvider = $bindable(),
     embeddingModel = $bindable(),
     embeddingApiUrl = $bindable(),
-    embeddingApiKey = $bindable(),
     embeddingRateLimit = $bindable()
   }: Props = $props();
 
+  let embeddingApiKey = $state('');
+  let clearKey = $state(false);
   let showApiKey = $state(false);
   let isSaving = $state(false);
   let isTesting = $state(false);
@@ -126,7 +126,7 @@
           embeddingProvider,
           embeddingModel,
           embeddingApiUrl,
-          embeddingApiKey,
+          embeddingApiKey: embeddingApiKey.trim() || (clearKey ? '' : undefined),
           embeddingRateLimit
         })
       });
@@ -136,6 +136,8 @@
         return;
       }
 
+      embeddingApiKey = '';
+      clearKey = false;
       // Purge embeddings if model changed
       if (modelChanged) {
         await fetch('/api/embeddings', {
@@ -164,19 +166,24 @@
 
     // Save first so the server uses the current settings
     try {
-      await fetch('/api/settings', {
+      const saved = await fetch('/api/settings', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           embeddingProvider,
           embeddingModel,
           embeddingApiUrl,
-          embeddingApiKey,
+          embeddingApiKey: embeddingApiKey.trim() || (clearKey ? '' : undefined),
           embeddingRateLimit
         })
       });
+      if (!saved.ok) throw Error();
+      embeddingApiKey = '';
+      clearKey = false;
     } catch {
-      // Continue with test anyway
+      isTesting = false;
+      toast.error('Could not save embedding settings');
+      return;
     }
 
     try {
@@ -345,7 +352,8 @@
                 <Input
                   id="embedding-key"
                   type={showApiKey ? 'text' : 'password'}
-                  placeholder="sk-..."
+                  placeholder="Leave blank to keep the key for this URL" autocomplete="new-password"
+                  disabled={clearKey}
                   bind:value={embeddingApiKey}
                   class="pr-10"
                 />
@@ -362,6 +370,7 @@
                 </button>
               </div>
               <p class="text-xs text-muted-foreground">
+                <label class="block mb-1"><input type="checkbox" bind:checked={clearKey} /> Remove saved key on save or test</label>
                 {#if embeddingProvider === 'ollama'}
                   Optional. Only needed if Ollama is behind an authenticated reverse proxy.
                 {:else}

@@ -1,4 +1,5 @@
 import { getSetting } from './settings';
+import { checkBudget, recordUsage } from './event-costs';
 import { logger } from './logger';
 
 export interface EmbeddingResult {
@@ -12,6 +13,7 @@ interface OllamaEmbeddingResponse {
 }
 
 interface OpenAIEmbeddingResponse {
+  usage?: { total_tokens: number };
   data: { embedding: number[]; index: number }[];
   model: string;
 }
@@ -22,6 +24,11 @@ interface OpenAIEmbeddingResponse {
 function getApiKey(): string {
   const settingKey = getSetting('embeddingApiKey');
   if (settingKey) return settingKey;
+  if (
+    getSetting('embeddingApiUrl').replace(/\/$/, '') !==
+    (process.env.EMBEDDING_API_URL || 'https://api.openai.com').replace(/\/$/, '')
+  )
+    return '';
   return process.env.EMBEDDING_API_KEY || '';
 }
 
@@ -109,14 +116,14 @@ async function generateOllamaEmbedding(
   if (apiKey) headers['Authorization'] = `Bearer ${apiKey}`;
 
   const response = await fetch(url, {
+    redirect: 'error',
     method: 'POST',
     headers,
     body: JSON.stringify({ model, prompt: text })
   });
 
   if (!response.ok) {
-    const body = await response.text();
-    throw new Error(`Ollama API error ${response.status}: ${body}`);
+    throw new Error(`Ollama API error ${response.status}`);
   }
 
   const data = (await response.json()) as OllamaEmbeddingResponse;
@@ -135,22 +142,28 @@ async function generateOpenAIEmbedding(
   apiKey: string
 ): Promise<EmbeddingResult> {
   const url = `${apiUrl.replace(/\/$/, '')}/v1/embeddings`;
+  const openai = new URL(url).hostname === 'api.openai.com';
+  if (openai) checkBudget(model, true);
 
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (apiKey) headers['Authorization'] = `Bearer ${apiKey}`;
 
   const response = await fetch(url, {
+    redirect: 'error',
     method: 'POST',
     headers,
     body: JSON.stringify({ model, input: text })
   });
 
   if (!response.ok) {
-    const body = await response.text();
-    throw new Error(`OpenAI API error ${response.status}: ${body}`);
+    throw new Error(`OpenAI API error ${response.status}`);
   }
 
   const data = (await response.json()) as OpenAIEmbeddingResponse;
+  if (openai) {
+    if (!data.usage) throw Error('Missing embedding token usage');
+    recordUsage('embeddings:' + Date.now(), model, data.usage.total_tokens, 0, 0);
+  }
   const embedding = data.data[0].embedding;
 
   return {
@@ -167,22 +180,28 @@ async function generateOpenAIEmbeddingBatch(
   apiKey: string
 ): Promise<(EmbeddingResult | null)[]> {
   const url = `${apiUrl.replace(/\/$/, '')}/v1/embeddings`;
+  const openai = new URL(url).hostname === 'api.openai.com';
+  if (openai) checkBudget(model, true);
 
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (apiKey) headers['Authorization'] = `Bearer ${apiKey}`;
 
   const response = await fetch(url, {
+    redirect: 'error',
     method: 'POST',
     headers,
     body: JSON.stringify({ model, input: texts })
   });
 
   if (!response.ok) {
-    const body = await response.text();
-    throw new Error(`OpenAI batch API error ${response.status}: ${body}`);
+    throw new Error(`OpenAI batch API error ${response.status}`);
   }
 
   const data = (await response.json()) as OpenAIEmbeddingResponse;
+  if (openai) {
+    if (!data.usage) throw Error('Missing embedding token usage');
+    recordUsage('embeddings:' + Date.now(), model, data.usage.total_tokens, 0, 0);
+  }
 
   // Sort by index to match input order
   const sorted = data.data.sort((a, b) => a.index - b.index);

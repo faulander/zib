@@ -24,10 +24,11 @@ export function recordUsage(
   output: number
 ) {
   const custom = customRates();
+  const defaults = run.startsWith('embeddings:') ? embeddingRates : suggestedRates;
   const rates = Object.hasOwn(custom, model)
     ? custom[model]
-    : Object.hasOwn(suggestedRates, model)
-      ? suggestedRates[model]
+    : Object.hasOwn(defaults, model)
+      ? defaults[model]
       : null;
   const usd = rates ? estimate(rates, input, cached, output) : null;
   getDb()
@@ -36,7 +37,8 @@ export function recordUsage(
 }
 export function usageSummary(kind: 'grouping' | 'topics' | 'excerpts' | 'repeats' = 'grouping') {
   const scope = {
-    grouping: "run NOT LIKE 'topics:%' AND run NOT LIKE 'excerpts:%' AND run NOT LIKE 'repeats:%'",
+    grouping:
+      "run NOT LIKE 'topics:%' AND run NOT LIKE 'excerpts:%' AND run NOT LIKE 'repeats:%' AND run NOT LIKE 'embeddings:%'",
     repeats: "run LIKE 'repeats:%'",
     topics: "run LIKE 'topics:%'",
     excerpts: "run LIKE 'excerpts:%'"
@@ -55,4 +57,32 @@ export function usageSummary(kind: 'grouping' | 'topics' | 'excerpts' | 'repeats
     month: summarize("AND created_at>=datetime('now','start of month')"),
     total: summarize('')
   };
+}
+
+const embeddingRates: Record<string, Rates> = {
+  'text-embedding-3-small': { input: 0.02, cached: 0, output: 0 },
+  'text-embedding-3-large': { input: 0.13, cached: 0, output: 0 },
+  'text-embedding-ada-002': { input: 0.1, cached: 0, output: 0 }
+};
+
+export function monthlyBudget() {
+  const raw = process.env.ZIB_MONTHLY_USD?.trim();
+  const limit = raw ? Number(raw) : null;
+  const { spent, unpriced } = getDb()
+    .prepare(
+      "SELECT coalesce(sum(usd),0) spent,count(*)-count(usd) unpriced FROM event_usage WHERE created_at>=datetime('now','start of month')"
+    )
+    .get() as { spent: number; unpriced: number };
+  const blocked = limit !== null && (!Number.isFinite(limit) || spent >= limit || unpriced > 0);
+  return { limit, spent, unpriced, blocked };
+}
+
+export function checkBudget(model: string, embedding = false) {
+  if (!process.env.ZIB_MONTHLY_USD?.trim()) return;
+  if (monthlyBudget().blocked) throw Error('Monthly budget blocked');
+  if (
+    !Object.hasOwn(customRates(), model) &&
+    !Object.hasOwn(embedding ? embeddingRates : suggestedRates, model)
+  )
+    throw Error('Missing model price');
 }

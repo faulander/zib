@@ -101,14 +101,12 @@
   let highlightMode = $state<'sort-first' | 'typographic' | 'both'>('typographic');
   let theme = $state<ThemeId>('default');
   let instapaperUsername = $state('');
-  let instapaperPassword = $state('');
   let groupingMethod = $state<'similarity' | 'gpt'>('similarity');
   let gptModel = $state('');
   let gptKeyConfigured = $state(false);
   let embeddingProvider = $state<'none' | 'ollama' | 'openai' | 'openai-compatible'>('none');
   let embeddingModel = $state('');
   let embeddingApiUrl = $state('');
-  let embeddingApiKey = $state('');
   let embeddingRateLimit = $state(60);
 
   // Initialize from server data
@@ -132,14 +130,12 @@
     highlightMode = data.settings.highlightMode;
     theme = data.settings.theme;
     instapaperUsername = data.settings.instapaperUsername;
-    instapaperPassword = data.settings.instapaperPassword;
     groupingMethod = data.settings.groupingMethod;
     gptModel = data.settings.gptModel;
     gptKeyConfigured = data.settings.gptKeyConfigured;
     embeddingProvider = data.settings.embeddingProvider;
     embeddingModel = data.settings.embeddingModel;
     embeddingApiUrl = data.settings.embeddingApiUrl;
-    embeddingApiKey = data.settings.embeddingApiKey;
     embeddingRateLimit = data.settings.embeddingRateLimit;
   });
 </script>
@@ -176,6 +172,9 @@
         </button>
       {/each}
     </nav>
+    <form method="POST" action="/logout" class="mt-auto">
+      <Button type="submit" variant="outline" class="w-full">Sign out</Button>
+    </form>
   </aside>
 
   <!-- Main content -->
@@ -206,7 +205,7 @@
           {embeddingProvider}
         />
       {:else if activeSection === 'sharing'}
-        <SharingSettings bind:instapaperUsername bind:instapaperPassword />
+        <SharingSettings bind:instapaperUsername />
       {:else if activeSection === 'excerpts'}
         <ExcerptSettings bind:gptKeyConfigured />
       {:else if activeSection === 'ai'}
@@ -217,7 +216,6 @@
             bind:embeddingProvider
             bind:embeddingModel
             bind:embeddingApiUrl
-            bind:embeddingApiKey
             bind:embeddingRateLimit
           />
         {/if}

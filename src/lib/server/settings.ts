@@ -101,7 +101,7 @@ export function setGptKey(value: string) {
   getDb().prepare("INSERT OR REPLACE INTO settings (key,value) VALUES ('gptApiKey',?)").run(value);
 }
 
-export function getAllSettings(): AppSettings & { gptKeyConfigured: boolean } {
+export function getAllSettings() {
   return {
     hideReadArticles: getSetting('hideReadArticles'),
     compactListView: getSetting('compactListView'),
@@ -109,7 +109,7 @@ export function getAllSettings(): AppSettings & { gptKeyConfigured: boolean } {
     highlightColorLight: getSetting('highlightColorLight'),
     highlightColorDark: getSetting('highlightColorDark'),
     instapaperUsername: getSetting('instapaperUsername'),
-    instapaperPassword: getSetting('instapaperPassword'),
+    instapaperPasswordConfigured: Boolean(getSetting('instapaperPassword')),
     groupingMethod: getSetting('groupingMethod'),
     gptModel: getSetting('gptModel'),
     excerptMode: getSetting('excerptMode'),
@@ -124,7 +124,7 @@ export function getAllSettings(): AppSettings & { gptKeyConfigured: boolean } {
     embeddingProvider: getSetting('embeddingProvider'),
     embeddingModel: getSetting('embeddingModel'),
     embeddingApiUrl: getSetting('embeddingApiUrl'),
-    embeddingApiKey: getSetting('embeddingApiKey'),
+    embeddingKeyConfigured: Boolean(getSetting('embeddingApiKey') || process.env.EMBEDDING_API_KEY),
     embeddingRateLimit: getSetting('embeddingRateLimit'),
     theme: getSetting('theme')
   };

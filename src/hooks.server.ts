@@ -1,3 +1,5 @@
+import { dev } from '$app/environment';
+import { authorize, harden } from '$lib/server/security';
 import type { Handle, HandleServerError } from '@sveltejs/kit';
 import { startScheduler, initialRefresh } from '$lib/server/scheduler';
 import { getSetting } from '$lib/server/settings';
@@ -6,6 +8,8 @@ import { getSetting } from '$lib/server/settings';
 let schedulerStarted = false;
 
 export const handle: Handle = async ({ event, resolve }) => {
+  const blocked = await authorize(event, dev);
+  if (blocked) return harden(blocked);
   // Start scheduler on first request (ensures DB is initialized)
   if (!schedulerStarted) {
     schedulerStarted = true;
@@ -16,13 +20,6 @@ export const handle: Handle = async ({ event, resolve }) => {
   // Request timing
   const start = performance.now();
 
-  // Example: Get user session from cookie
-  // const sessionId = event.cookies.get('session');
-  // if (sessionId) {
-  //   const user = await getUser(sessionId);
-  //   event.locals.user = user;
-  // }
-
   // Inject the color theme into <html data-theme> so the first paint is themed
   const response = await resolve(event, {
     transformPageChunk: ({ html }) => html.replace('%zib.theme%', getSetting('theme'))
@@ -32,16 +29,14 @@ export const handle: Handle = async ({ event, resolve }) => {
   const duration = (performance.now() - start).toFixed(2);
   console.log(`${event.request.method} ${event.url.pathname} - ${response.status} (${duration}ms)`);
 
-  return response;
+  return harden(response);
 };
 
-export const handleError: HandleServerError = async ({ error, event, status, message }) => {
+export const handleError: HandleServerError = async ({ event, status }) => {
   // Log error details (integrate with error tracking service in production)
   console.error('Server error:', {
     status,
-    message,
-    path: event.url.pathname,
-    error
+    route: event.route.id
   });
 
   // Return user-friendly error

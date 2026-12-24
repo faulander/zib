@@ -4,6 +4,7 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import {
   getAllSettings,
+  getSetting,
   setGptKey,
   getGptKey,
   setSetting,
@@ -28,6 +29,35 @@ export const PATCH: RequestHandler = async ({ request }) => {
     gptApiKey?: string;
     gptRates?: Rates;
   };
+  if (
+    !updates ||
+    typeof updates !== 'object' ||
+    [
+      updates.embeddingApiKey,
+      updates.embeddingApiUrl,
+      updates.instapaperPassword,
+      updates.instapaperUsername
+    ].some((v) => v !== undefined && typeof v !== 'string')
+  )
+    return json({ error: 'Invalid settings' }, { status: 400 });
+  const changedEndpoint =
+    updates.embeddingApiUrl !== undefined &&
+    updates.embeddingApiUrl !== getSetting('embeddingApiUrl');
+  if (updates.embeddingApiUrl) {
+    try {
+      const endpoint = new URL(updates.embeddingApiUrl);
+      if (
+        !['https:', 'http:'].includes(endpoint.protocol) ||
+        endpoint.username ||
+        endpoint.password ||
+        endpoint.search ||
+        endpoint.hash
+      )
+        throw Error();
+    } catch {
+      return json({ error: 'Invalid embedding endpoint' }, { status: 400 });
+    }
+  }
   if (
     updates.groupingMethod !== undefined &&
     !['similarity', 'gpt'].includes(updates.groupingMethod)
@@ -96,6 +126,11 @@ export const PATCH: RequestHandler = async ({ request }) => {
   }
 
   if (updates.instapaperUsername !== undefined) {
+    if (
+      updates.instapaperUsername !== getSetting('instapaperUsername') &&
+      updates.instapaperPassword === undefined
+    )
+      setSetting('instapaperPassword', '');
     setSetting('instapaperUsername', updates.instapaperUsername);
   }
 
@@ -139,6 +174,7 @@ export const PATCH: RequestHandler = async ({ request }) => {
     setSetting('embeddingApiUrl', updates.embeddingApiUrl);
   }
 
+  if (changedEndpoint && updates.embeddingApiKey === undefined) setSetting('embeddingApiKey', '');
   if (updates.embeddingApiKey !== undefined) {
     setSetting('embeddingApiKey', updates.embeddingApiKey);
   }

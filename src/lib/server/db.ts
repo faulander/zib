@@ -170,6 +170,7 @@ CREATE TABLE IF NOT EXISTS event_usage (
   run TEXT NOT NULL, model TEXT NOT NULL, input INTEGER NOT NULL, cached INTEGER NOT NULL,
   output INTEGER NOT NULL, usd REAL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+CREATE INDEX IF NOT EXISTS idx_event_usage_created ON event_usage(created_at);
 CREATE INDEX IF NOT EXISTS idx_event_usage_run ON event_usage(run);
 
 -- A singleton is also a completed decision. Event IDs survive deletion of the first article.

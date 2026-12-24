@@ -18,6 +18,7 @@
   let removeKey = $state(false);
   let saving = $state(false);
   let status = $state<{
+    budget: { limit: number | null; spent: number; unpriced: number; blocked: boolean };
     running: boolean;
     processed: number;
     error: string;
@@ -101,6 +102,14 @@
 
 <section class="mb-6 space-y-3">
   <h2 class="text-lg font-semibold">Article grouping</h2>
+  {#if status?.budget}
+    <p class="text-sm text-muted-foreground">
+      OpenAI this month (UTC) · ${status.budget.spent.toFixed(5)} estimated across all features
+      {#if status.budget.limit !== null} of ${status.budget.limit} monthly budget{/if}
+      {#if status.budget.unpriced} · {status.budget.unpriced} unpriced requests{/if}
+      {#if status.budget.blocked}<strong> · Paid requests paused. Check budget and pricing.</strong>{/if}
+    </p>
+  {/if}
   <fieldset disabled={saving} class="space-y-4 rounded-lg border p-4">
     <div class="space-y-1.5">
       <Label for="group-method">Group articles by</Label>

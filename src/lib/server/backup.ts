@@ -1,3 +1,4 @@
+import { Database } from 'bun:sqlite';
 import { getDb } from './db';
 import {
   mkdirSync,
@@ -33,7 +34,7 @@ const worker = `
  db.close();
 `;
 
-export async function createBackup(): Promise<string> {
+export async function createBackup(redact = false): Promise<string> {
   if (active) throw Error('A database backup is already running.');
   const db = getDb();
   mkdirSync(BACKUP_DIR, { recursive: true });
@@ -57,6 +58,18 @@ export async function createBackup(): Promise<string> {
       });
       if ((await child.exited) !== 0)
         throw Error('Could not write the SQLite snapshot. Check disk space and permissions.');
+    }
+    if (redact) {
+      const copy = new Database(path);
+      try {
+        copy.run('PRAGMA journal_mode=DELETE');
+        copy.run('PRAGMA secure_delete=ON');
+        copy.run(
+          "DELETE FROM settings WHERE key IN ('instapaperPassword','embeddingApiKey','gptApiKey')"
+        );
+      } finally {
+        copy.close();
+      }
     }
     renameSync(path, destination);
     return destination;

@@ -9,11 +9,7 @@ const config = {
 
   kit: {
     adapter: adapter(),
-    // Trust all origins - this is a single-user app without authentication
-    // and runs behind a reverse proxy which may change the Origin header
-    csrf: {
-      trustedOrigins: ['*']
-    },
+    csp: { directives: { 'script-src': ['self'], 'object-src': ['none'] } },
     // Poll /_app/version.json so open tabs learn about new deployments
     version: {
       pollInterval: 60_000

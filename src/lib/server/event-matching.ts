@@ -156,6 +156,11 @@ export async function structuredResponse(
   key: string,
   onUsage?: (input: number, cached: number, output: number) => void
 ) {
+  // The standalone Node evaluation tool has no application database.
+  if (onUsage && process.env.ZIB_MONTHLY_USD?.trim()) {
+    const { checkBudget } = await import('./event-costs');
+    checkBudget(body.model);
+  }
   const response = await fetch('https://api.openai.com/v1/responses', {
     method: 'POST',
     headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },

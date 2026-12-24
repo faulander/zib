@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## [0.24.0] - 2026-12-24
+
+### Security
+
+- Production now requires a password and an explicit origin. Configure `ZIB_PASSWORD` and `ORIGIN` before upgrading. Docker publishes only on loopback.
+- Added session authentication, same-origin write checks, security headers, request quotas and security logging.
+- Removed integration secrets from settings responses and downloadable backups. Only immutable application assets are cached by the service worker.
+- Added an optional monthly spending threshold for GPT and direct OpenAI embeddings, with estimated usage in AI / Grouping.
+
 ## [0.23.6] - 2026-12-24
 
 ### Fixed

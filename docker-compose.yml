@@ -7,10 +7,12 @@ services:
       - path: .env
         required: false
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     volumes:
       - ./data:/app/data
     environment:
+      - ORIGIN=${ORIGIN:?Set ORIGIN in .env before starting ZiB}
+      - ZIB_PASSWORD=${ZIB_PASSWORD:?Set a random ZIB_PASSWORD in .env before starting ZiB}
       - NODE_ENV=production
       - PORT=3000
       - HOST=0.0.0.0
