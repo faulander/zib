@@ -66,7 +66,7 @@ when the request finishes.
 
 ### App updates
 
-ZiB checks for new deployments every minute. When an update is available, choose **Reload now** to load it or **Later** to dismiss the notice for the rest of the page session. You can refresh manually when ready. The notice stays hidden while an article is open.
+ZiB checks for new deployments every minute. When an update is available, choose **Reload now** to load it or **Later** to dismiss the notice for the rest of the page session. You can refresh manually when ready. The notice stays hidden while an article is open. **Reload now** bypasses cached pages and confirms the running version after the update. If the browser keeps you on the old page, choose **Open in new tab**.
 
 ## Configuration
 

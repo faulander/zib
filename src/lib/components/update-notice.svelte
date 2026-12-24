@@ -1,6 +1,16 @@
 <script lang="ts">
-  let { available, reading }: { available: boolean; reading: boolean } = $props();
+  let { available, reading, buildId }: { available: boolean; reading: boolean; buildId: string } =
+    $props();
   let dismissed = $state(false);
+  let retryUrl = $state('');
+
+  function reload() {
+    const url = new URL(location.href);
+    url.searchParams.set('__zib_update', buildId + '.' + Date.now());
+    // Keep an alternative available if the browser cancels the navigation.
+    retryUrl = url.href;
+    location.replace(url.href);
+  }
 </script>
 
 {#if available && !reading && !dismissed}
@@ -13,8 +23,11 @@
       <button
         type="button"
         class="rounded-md bg-primary px-3 py-1.5 font-medium text-primary-foreground hover:bg-primary/90"
-        onclick={() => location.reload()}>Reload now</button
+        onclick={reload}>Reload now</button
       >
+      {#if retryUrl}
+        <a href={retryUrl} target="_blank" rel="noopener" class="px-2 underline">Open in new tab</a>
+      {/if}
       <button
         type="button"
         class="rounded-md px-3 py-1.5 font-medium hover:bg-accent hover:text-accent-foreground"

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## [0.23.5] - 2026-12-24
+
+### Fixed
+
+- **Reload now** requests a fresh page and reports whether a different build loaded. If navigation is cancelled, the update can also be opened in a new tab.
+
 ## [0.23.4] - 2026-12-24
 
 ### Fixed

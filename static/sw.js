@@ -35,16 +35,19 @@ self.addEventListener('fetch', (event) => {
 	// Network-first for pages: SSR output (e.g. the color theme) must be fresh.
 	// Fall back to the cached copy when offline.
 	if (request.mode === 'navigate') {
+		// An explicit update must never silently open an offline copy.
+		const updating = url.searchParams.has('__zib_update');
+		if (updating) url.searchParams.delete('__zib_update');
 		event.respondWith(
-			fetch(request)
+			fetch(request, { cache: updating ? 'no-store' : 'no-cache' })
 				.then((response) => {
 					if (response.ok) {
 						const clone = response.clone();
-						caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+						caches.open(CACHE_NAME).then((cache) => cache.put(url.href, clone));
 					}
 					return response;
 				})
-				.catch(() => caches.match(request).then((cached) => cached || Response.error()))
+				.catch(() => updating ? Response.error() : caches.match(request).then((cached) => cached || Response.error()))
 		);
 		return;
 	}
