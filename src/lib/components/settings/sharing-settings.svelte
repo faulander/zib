@@ -87,7 +87,7 @@
   </div>
 
   <div class="p-4 border rounded-lg space-y-4">
-    <div class="flex items-center justify-between">
+    <div class="flex flex-wrap gap-3 items-center justify-between">
       <div>
         <div class="font-medium">Instapaper</div>
         <div class="text-sm text-muted-foreground">
@@ -106,7 +106,7 @@
 
     {#if instapaperUsername && !isEditingInstapaper}
       <!-- Connected state -->
-      <div class="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
+      <div class="flex flex-wrap gap-3 items-center justify-between p-3 bg-muted/50 rounded-lg">
         <div class="text-sm">
           <span class="text-muted-foreground">Account:</span>
           <span class="ml-1 font-medium">{instapaperUsername}</span>

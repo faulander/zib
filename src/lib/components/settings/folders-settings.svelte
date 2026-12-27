@@ -240,7 +240,7 @@
               </div>
             </div>
 
-            <div class="shrink-0 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1">
+            <div class="shrink-0 [@media(hover:hover)_and_(pointer:fine)]:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity flex gap-1">
               <Button
                 variant="ghost"
                 size="icon"
@@ -267,7 +267,7 @@
 </section>
 
 <Dialog.Root bind:open={deleteDialogOpen}>
-  <Dialog.Content>
+  <Dialog.Content class="max-h-[calc(100dvh-2rem)] overflow-y-auto grid-cols-1 [overflow-wrap:anywhere] max-sm:p-4 sm:max-w-lg">
     <Dialog.Header>
       <Dialog.Title>Delete Folder</Dialog.Title>
       <Dialog.Description>

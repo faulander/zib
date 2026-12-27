@@ -102,7 +102,7 @@
 </script>
 
 <Dialog.Root bind:open onOpenChange={handleOpenChange}>
-  <Dialog.Content class="sm:max-w-lg">
+  <Dialog.Content class="max-h-[calc(100dvh-2rem)] overflow-y-auto grid-cols-1 [overflow-wrap:anywhere] max-sm:p-4 sm:max-w-lg">
     <Dialog.Header>
       <Dialog.Title>{filter ? 'Edit Filter' : 'New Filter'}</Dialog.Title>
       <Dialog.Description>
@@ -130,8 +130,8 @@
         </p>
       </div>
 
-      <div class="flex items-center justify-between">
-        <div class="flex items-center gap-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-4">
           <div class="flex items-center gap-2">
             <Switch id="enabled" bind:checked={isEnabled} />
             <Label for="enabled">Enabled</Label>

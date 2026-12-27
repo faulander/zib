@@ -107,7 +107,7 @@
 </script>
 
 <section>
-  <div class="flex items-center justify-between mb-4">
+  <div class="flex flex-wrap gap-2 items-center justify-between mb-4">
     <div>
       <h2 class="text-lg font-semibold">Keyword filters</h2>
       <p class="text-sm text-muted-foreground">Hide articles matching these rules</p>
@@ -126,7 +126,7 @@
     <div class="space-y-2">
       {#each filters as filter (filter.id)}
         <div class="border rounded-lg">
-          <div class="flex items-center gap-3 p-3 group hover:bg-muted/50">
+          <div class="flex items-center gap-1.5 p-2 sm:gap-3 sm:p-3 group hover:bg-muted/50">
             <button
               class="text-muted-foreground hover:text-foreground transition-colors"
               onclick={() => toggleExpanded(filter)}
@@ -143,15 +143,15 @@
               <div class="font-medium">{filter.name}</div>
               <div class="text-sm text-muted-foreground truncate">{filter.rule}</div>
             </button>
-            <div class="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-              <Button variant="ghost" size="icon" onclick={() => editFilter(filter)}>
+            <div class="flex gap-1 [@media(hover:hover)_and_(pointer:fine)]:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
+              <Button variant="ghost" size="icon" aria-label="Edit filter" onclick={() => editFilter(filter)}>
                 <Pencil class="h-4 w-4" />
               </Button>
               <Button
                 variant="ghost"
                 size="icon"
                 class="text-red-500 hover:text-red-600 hover:bg-red-500/10"
-                onclick={() => deleteFilter(filter)}
+                aria-label="Delete filter" onclick={() => deleteFilter(filter)}
               >
                 <Trash2 class="h-4 w-4" />
               </Button>
@@ -171,9 +171,9 @@
                 </div>
                 <div class="space-y-1">
                   {#each matchedArticles[filter.id] as article (article.id)}
-                    <div class="text-sm py-1 flex items-baseline gap-2">
-                      <span class="truncate flex-1">{article.title}</span>
-                      <span class="text-xs text-muted-foreground whitespace-nowrap shrink-0">
+                    <div class="text-sm py-1 flex flex-wrap items-baseline gap-2">
+                      <span class="w-full sm:w-auto sm:truncate sm:flex-1">{article.title}</span>
+                      <span class="text-xs text-muted-foreground max-w-full truncate">
                         {article.feed_title}
                       </span>
                       {#if article.published_at}

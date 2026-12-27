@@ -68,6 +68,10 @@ sends keepalives and reconnects automatically; on reconnection the reader reload
 recover any updates missed while disconnected. Manual Refresh still reloads the reader
 when the request finishes.
 
+### Settings on mobile
+
+On screens narrower than 768 pixels, use the menu at the top of **Settings** to switch sections. Tap the back arrow to return to your articles. The menu and **Sign out** stay visible as you scroll. On touchscreens, feed, folder and filter actions are visible directly in each row. Scroll inside a dialog to reach its buttons on a short screen.
+
 ### App updates
 
 ZiB checks for new deployments every minute. When an update is available, choose **Reload now** to load it or **Later** to dismiss the notice for the rest of the page session. You can refresh manually when ready. The notice stays hidden while an article is open. **Reload now** bypasses cached pages and confirms the running version after the update. If the browser keeps you on the old page, choose **Open in new tab**.

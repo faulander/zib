@@ -45,6 +45,13 @@
 
   let activeSection = $state<SettingsSection>('general');
 
+  let content: HTMLElement;
+
+  function selectSection(section: SettingsSection) {
+    activeSection = section;
+    content.scrollTop = 0;
+  }
+
   const sections = [
     { id: 'general' as const, label: 'General', icon: Settings },
     { id: 'sharing' as const, label: 'Sharing', icon: Share2 },
@@ -140,18 +147,30 @@
   });
 </script>
 
-<div class="h-screen bg-background flex">
+<div class="h-dvh bg-background flex flex-col md:flex-row">
   <!-- Sidebar -->
-  <aside class="w-56 border-r bg-muted/30 p-4 flex flex-col shrink-0">
-    <div class="flex items-center gap-2 mb-6">
-      <Button variant="ghost" size="icon" onclick={() => goto('/')}>
+  <aside class="flex shrink-0 items-center gap-2 border-b bg-muted/30 p-2 md:w-56 md:flex-col md:items-stretch md:gap-0 md:overflow-y-auto md:border-b-0 md:border-r md:p-4">
+    <div class="flex items-center gap-2 md:mb-6">
+      <Button variant="ghost" size="icon" aria-label="Back to articles" class="max-md:size-11" onclick={() => goto('/')}>
         <ArrowLeft class="h-5 w-5" />
       </Button>
-      <h1 class="text-lg font-bold">Settings</h1>
+      <h1 class="sr-only md:not-sr-only md:text-lg md:font-bold">Settings</h1>
     </div>
 
-    <nav class="space-y-1">
-      {#each sections as section}
+    <select
+      class="h-11 min-w-0 flex-1 rounded-lg border bg-background px-2 text-base font-medium md:hidden"
+      aria-label="Settings section"
+      value={activeSection}
+      onchange={(event) => selectSection(event.currentTarget.value as SettingsSection)}
+    >
+      {#each sections as section (section.id)}
+        <option value={section.id}>
+          {section.label}{section.id === 'feeds' && errorFeeds.length ? ` (${errorFeeds.length})` : ''}
+        </option>
+      {/each}
+    </select>
+    <nav class="hidden space-y-1 md:block">
+      {#each sections as section (section.id)}
         <button
           type="button"
           class={cn(
@@ -160,7 +179,7 @@
               ? 'bg-primary text-primary-foreground'
               : 'hover:bg-muted text-muted-foreground hover:text-foreground'
           )}
-          onclick={() => (activeSection = section.id)}
+          onclick={() => selectSection(section.id)}
         >
           <section.icon class="h-4 w-4" />
           {section.label}
@@ -172,13 +191,16 @@
         </button>
       {/each}
     </nav>
-    <form method="POST" action="/logout" class="mt-auto">
-      <Button type="submit" variant="outline" class="w-full">Sign out</Button>
+    <form method="POST" action="/logout" class="md:mt-auto md:pt-4">
+      <Button type="submit" variant="outline" class="w-full max-md:h-11 max-md:px-3">Sign out</Button>
     </form>
   </aside>
 
   <!-- Main content -->
-  <main class="flex-1 p-6 overflow-y-auto">
+  <main
+    bind:this={content}
+    class="min-h-0 min-w-0 flex-1 overflow-y-auto p-3 pb-[max(1rem,env(safe-area-inset-bottom))] [overflow-wrap:anywhere] sm:p-6"
+  >
     <div
       class={activeSection === 'feeds' ||
       activeSection === 'logs' ||
@@ -234,3 +256,26 @@
     </div>
   </main>
 </div>
+
+<style>
+  @media (width < 48rem) {
+    /* Keep touch controls readable without automatic zoom on focus. */
+    main :global(select),
+    main :global(textarea),
+    main :global(input:not([type='checkbox'], [type='radio'])) {
+      font-size: 1rem;
+    }
+
+    main :global(select),
+    main :global([data-slot='button']) {
+      min-height: 2.75rem;
+    }
+
+    main :global([data-slot='button']) {
+      min-width: 2.75rem;
+      max-width: 100%;
+      height: auto;
+      white-space: normal;
+    }
+  }
+</style>

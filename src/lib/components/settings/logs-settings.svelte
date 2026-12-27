@@ -51,7 +51,7 @@
 </script>
 
 <section>
-  <div class="flex items-center justify-between mb-4">
+  <div class="flex flex-wrap gap-2 items-center justify-between mb-4">
     <div>
       <h2 class="text-lg font-semibold">Logs</h2>
       <p class="text-sm text-muted-foreground">
@@ -78,7 +78,7 @@
   </div>
 
   <!-- Log filter tabs -->
-  <div class="flex gap-1 mb-3">
+  <div class="flex flex-wrap gap-1 mb-3">
     <Button
       variant={logFilter === 'all' ? 'secondary' : 'ghost'}
       size="sm"
@@ -132,7 +132,7 @@
                 {/if}
               </span>
               <div class="flex-1 min-w-0">
-                <div class="flex items-center gap-2 text-xs text-muted-foreground">
+                <div class="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                   <span>{formatLogTime(log.created_at)}</span>
                   <span class="px-1.5 py-0.5 rounded bg-muted">{log.category}</span>
                 </div>

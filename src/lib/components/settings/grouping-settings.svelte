@@ -169,7 +169,7 @@
           />Enter custom rates</label
         >
         {#if editRates}
-          <div class="grid grid-cols-3 gap-2">
+          <div class="grid sm:grid-cols-3 gap-2">
             {#each ['input', 'cached', 'output'] as name (name)}
               <label class="capitalize"
                 >{name}<input

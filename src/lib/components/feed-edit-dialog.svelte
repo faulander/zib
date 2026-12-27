@@ -184,7 +184,7 @@
 </script>
 
 <Dialog.Root bind:open>
-  <Dialog.Content class="sm:max-w-lg">
+  <Dialog.Content class="max-h-[calc(100dvh-2rem)] overflow-y-auto grid-cols-1 [overflow-wrap:anywhere] max-sm:p-4 sm:max-w-lg">
     <Dialog.Header>
       <Dialog.Title>Edit Feed</Dialog.Title>
       <Dialog.Description>

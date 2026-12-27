@@ -190,7 +190,7 @@
       <div class="space-y-2">
         {#each errorFeeds as feed (feed.id)}
           <div class="p-3 border rounded-lg border-yellow-500/30 bg-yellow-500/5">
-            <div class="flex items-start justify-between gap-4">
+            <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2 sm:gap-4">
               <div class="flex-1 min-w-0">
                 <div class="font-medium text-sm">{feed.title}</div>
                 <div class="text-xs text-red-500 mt-1">{feed.last_error}</div>
@@ -199,7 +199,7 @@
                 <Button
                   variant="outline"
                   size="icon"
-                  class="h-7 w-7"
+                  class="size-10 md:size-7"
                   onclick={() => editFeed(feed)}
                   title="Edit feed"
                 >
@@ -208,7 +208,7 @@
                 <Button
                   variant="outline"
                   size="icon"
-                  class="h-7 w-7"
+                  class="size-10 md:size-7"
                   onclick={() => retryFeed(feed)}
                   disabled={retryingFeedId === feed.id}
                   title="Retry"
@@ -218,7 +218,7 @@
                 <Button
                   variant="outline"
                   size="icon"
-                  class="h-7 w-7 text-red-500 hover:text-red-600 hover:bg-red-500/10"
+                  class="size-10 md:size-7 text-red-500 hover:text-red-600 hover:bg-red-500/10"
                   onclick={() => deleteFeed(feed)}
                   title="Delete feed"
                 >
@@ -300,8 +300,8 @@
           </div>
 
           <div class="flex-1 min-w-0">
-            <div class="font-medium truncate">{feed.title}</div>
-            <div class="flex items-center gap-3 text-xs text-muted-foreground">
+            <div class="font-medium md:truncate">{feed.title}</div>
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
               {#if feed.folder_name}
                 <span>{feed.folder_name}</span>
               {/if}
@@ -319,7 +319,7 @@
             </div>
           </div>
 
-          <div class="shrink-0 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1">
+          <div class="shrink-0 [@media(hover:hover)_and_(pointer:fine)]:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity flex gap-1">
             <Button variant="ghost" size="icon" onclick={() => editFeed(feed)} title="Edit feed">
               <Pencil class="h-4 w-4" />
             </Button>

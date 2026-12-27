@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## [0.24.1] - 2026-12-27
+
+### Fixed
+
+- Settings now use a compact section menu on phones and keep the sidebar on larger screens. Switching sections returns to the top.
+- Feed, folder and filter actions are visible on touchscreens. Forms wrap on narrow screens, and edit dialogs scroll so their controls remain reachable in landscape.
+
 ## [0.24.0] - 2026-12-24
 
 ### Security

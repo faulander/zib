@@ -317,7 +317,7 @@
               >
             </label>
           {/if}
-          <div class="flex gap-2">
+          <div class="flex flex-wrap gap-2">
             {#if file && (result.feeds_created || result.folders_created)}
               <Button disabled={isImporting} onclick={() => file && submit(file, false)}
                 >{isImporting ? 'Importing…' : 'Confirm import'}</Button
@@ -354,7 +354,7 @@
   </div>
 
   <div class="space-y-3">
-    <div class="flex items-center gap-4 p-4 border rounded-lg">
+    <div class="flex flex-col sm:flex-row sm:items-center gap-4 p-4 border rounded-lg">
       <div class="flex-1">
         <div class="font-medium">Create Backup</div>
         <div class="text-sm text-muted-foreground">Create a backup of the current database</div>
@@ -365,7 +365,7 @@
       </Button>
     </div>
 
-    <div class="flex items-center gap-4 p-4 border rounded-lg">
+    <div class="flex flex-col sm:flex-row sm:items-center gap-4 p-4 border rounded-lg">
       <div class="flex-1">
         <div class="font-medium">Download Backup</div>
         <div class="text-sm text-muted-foreground">Download a fresh database backup file</div>
@@ -387,7 +387,7 @@
         <div class="font-medium mb-2">Recent Backups</div>
         <div class="space-y-1">
           {#each backups as backup (backup.name)}
-            <div class="flex items-center gap-2 text-sm text-muted-foreground">
+            <div class="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
               <HardDrive class="h-3 w-3" />
               <span class="flex-1">{backup.name}</span>
               <span>{formatBytes(backup.size)}</span>

@@ -226,7 +226,7 @@
       />
     </div>
 
-    <div class="flex items-center justify-between p-4 border rounded-lg">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center justify-between p-4 border rounded-lg">
       <div>
         <div class="font-medium">List font size (desktop)</div>
         <div class="text-sm text-muted-foreground">Text size on screens 768px and wider</div>
@@ -254,7 +254,7 @@
       </div>
     </div>
 
-    <div class="flex items-center justify-between p-4 border rounded-lg">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center justify-between p-4 border rounded-lg">
       <div>
         <div class="font-medium">List font size (mobile)</div>
         <div class="text-sm text-muted-foreground">Text size on screens smaller than 768px</div>
@@ -321,7 +321,7 @@
           How articles from highlighted feeds are displayed
         </div>
       </div>
-      <div class="flex gap-2">
+      <div class="flex flex-wrap gap-2">
         <Button
           variant={highlightMode === 'typographic' ? 'default' : 'outline'}
           size="sm"
@@ -417,7 +417,7 @@
         <div class="text-sm text-muted-foreground">Color used for hover states on articles</div>
       </div>
 
-      <div class="grid grid-cols-2 gap-4">
+      <div class="grid sm:grid-cols-2 gap-4">
         <div class="space-y-2">
           <label for="highlight-light" class="text-sm font-medium">Light mode</label>
           <div class="flex gap-2">

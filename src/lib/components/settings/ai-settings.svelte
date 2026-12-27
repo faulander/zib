@@ -394,7 +394,7 @@
           {/if}
 
           <!-- Test & Save buttons -->
-          <div class="flex gap-2 pt-2">
+          <div class="flex flex-wrap gap-2 pt-2">
             <Button onclick={saveSettings} disabled={isSaving || !embeddingModel || !embeddingApiUrl}>
               {isSaving ? 'Saving...' : 'Save'}
             </Button>
@@ -462,7 +462,7 @@
                 </div>
               {/if}
             </div>
-            <div class="flex gap-2">
+            <div class="flex flex-wrap gap-2">
               {#if !isProcessing}
                 {#if embeddingStats.pending > 0}
                   <Button variant="outline" size="sm" onclick={triggerProcessing}>
